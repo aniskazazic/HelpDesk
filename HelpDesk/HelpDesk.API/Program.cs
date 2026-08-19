@@ -1,4 +1,15 @@
+using FluentValidation;
+using Mapster;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using HelpDesk.Services.Database;
+using System.Text;
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddMapster();
 
 // Add services to the container.
 
@@ -18,6 +29,11 @@ builder.Services.AddSwaggerGen(
         });
     }
 );
+
+var connectionString = builder.Configuration.GetConnectionString("HelpDeskConnection");
+
+builder.Services.AddDbContext<HelpDeskContext>(options =>
+    options.UseSqlServer(connectionString));
 
 var app = builder.Build();
 
