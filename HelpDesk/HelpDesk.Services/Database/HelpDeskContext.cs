@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 
 namespace HelpDesk.Services.Database;
 
@@ -10,7 +8,8 @@ public partial class HelpDeskContext : DbContext
     {
     }
 
-    public HelpDeskContext(DbContextOptions<HelpDeskContext> options)
+    public HelpDeskContext(
+        DbContextOptions<HelpDeskContext> options)
         : base(options)
     {
     }
@@ -18,6 +17,8 @@ public partial class HelpDeskContext : DbContext
     public virtual DbSet<Category> Categories { get; set; }
 
     public virtual DbSet<Role> Roles { get; set; }
+
+    public virtual DbSet<UserRole> UserRoles { get; set; }
 
     public virtual DbSet<Ticket> Tickets { get; set; }
 
@@ -29,149 +30,290 @@ public partial class HelpDeskContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
-//    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-//#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-//        => optionsBuilder.UseSqlServer("Data Source=localhost;Initial Catalog=HelpDesk;Integrated Security=True;TrustServerCertificate=True");
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(
+        ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+
         modelBuilder.Entity<Category>(entity =>
         {
-            entity.HasIndex(e => e.Name, "UQ_Categories_Name").IsUnique();
+            entity.HasKey(x => x.Id);
 
-            entity.Property(e => e.Description).HasMaxLength(500);
-            entity.Property(e => e.Name).HasMaxLength(100);
+            entity.HasIndex(x => x.Name)
+                .IsUnique()
+                .HasDatabaseName("UQ_Categories_Name");
+
+            entity.Property(x => x.Name)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(x => x.Description)
+                .HasMaxLength(500);
         });
 
         modelBuilder.Entity<Role>(entity =>
         {
-            entity.Property(e => e.Description).HasMaxLength(255);
-            entity.Property(e => e.Name).HasMaxLength(50);
-        });
+            entity.HasKey(x => x.Id);
 
-        modelBuilder.Entity<Ticket>(entity =>
-        {
-            entity.HasIndex(e => e.AssignedToId, "IX_Tickets_AssignedToId");
+            entity.HasIndex(x => x.Name)
+                .IsUnique()
+                .HasDatabaseName("UQ_Roles_Name");
 
-            entity.HasIndex(e => e.CategoryId, "IX_Tickets_CategoryId");
+            entity.Property(x => x.Name)
+                .HasMaxLength(50)
+                .IsRequired();
 
-            entity.HasIndex(e => e.CreatedById, "IX_Tickets_CreatedById");
-
-            entity.HasIndex(e => e.Priority, "IX_Tickets_Priority");
-
-            entity.HasIndex(e => e.Status, "IX_Tickets_Status");
-
-            entity.HasIndex(e => e.TicketNumber, "UQ_Tickets_TicketNumber").IsUnique();
-
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
-            entity.Property(e => e.Priority).HasDefaultValue((byte)2);
-            entity.Property(e => e.Status).HasDefaultValue((byte)1);
-            entity.Property(e => e.TicketNumber).HasMaxLength(30);
-            entity.Property(e => e.Title).HasMaxLength(200);
-
-            entity.HasOne(d => d.AssignedTo).WithMany(p => p.TicketAssignedTos)
-                .HasForeignKey(d => d.AssignedToId)
-                .HasConstraintName("FK_Tickets_AssignedTo");
-
-            entity.HasOne(d => d.Category).WithMany(p => p.Tickets)
-                .HasForeignKey(d => d.CategoryId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tickets_Categories");
-
-            entity.HasOne(d => d.CreatedBy).WithMany(p => p.TicketCreatedBies)
-                .HasForeignKey(d => d.CreatedById)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tickets_CreatedBy");
-        });
-
-        modelBuilder.Entity<TicketAttachment>(entity =>
-        {
-            entity.HasIndex(e => e.TicketId, "IX_TicketAttachments_TicketId");
-
-            entity.Property(e => e.ContentType).HasMaxLength(200);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
-            entity.Property(e => e.FileName).HasMaxLength(255);
-            entity.Property(e => e.FilePath).HasMaxLength(1000);
-            entity.Property(e => e.StoredFileName).HasMaxLength(255);
-
-            entity.HasOne(d => d.Ticket).WithMany(p => p.TicketAttachments)
-                .HasForeignKey(d => d.TicketId)
-                .HasConstraintName("FK_TicketAttachments_Tickets");
-
-            entity.HasOne(d => d.UploadedBy).WithMany(p => p.TicketAttachments)
-                .HasForeignKey(d => d.UploadedById)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_TicketAttachments_Users");
-        });
-
-        modelBuilder.Entity<TicketComment>(entity =>
-        {
-            entity.HasIndex(e => e.TicketId, "IX_TicketComments_TicketId");
-
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
-
-            entity.HasOne(d => d.Ticket).WithMany(p => p.TicketComments)
-                .HasForeignKey(d => d.TicketId)
-                .HasConstraintName("FK_TicketComments_Tickets");
-
-            entity.HasOne(d => d.User).WithMany(p => p.TicketComments)
-                .HasForeignKey(d => d.UserId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_TicketComments_Users");
-        });
-
-        modelBuilder.Entity<TicketHistory>(entity =>
-        {
-            entity.ToTable("TicketHistory");
-
-            entity.HasIndex(e => e.TicketId, "IX_TicketHistory_TicketId");
-
-            entity.Property(e => e.Action).HasMaxLength(100);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
-            entity.Property(e => e.NewValue).HasMaxLength(500);
-            entity.Property(e => e.OldValue).HasMaxLength(500);
-
-            entity.HasOne(d => d.ChangedBy).WithMany(p => p.TicketHistories)
-                .HasForeignKey(d => d.ChangedById)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_TicketHistory_Users");
-
-            entity.HasOne(d => d.Ticket).WithMany(p => p.TicketHistories)
-                .HasForeignKey(d => d.TicketId)
-                .HasConstraintName("FK_TicketHistory_Tickets");
+            entity.Property(x => x.Description)
+                .HasMaxLength(255);
         });
 
         modelBuilder.Entity<User>(entity =>
         {
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
-            entity.Property(e => e.Email).HasMaxLength(255);
-            entity.Property(e => e.FirstName).HasMaxLength(100);
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.LastName).HasMaxLength(100);
-            entity.Property(e => e.PasswordHash).HasMaxLength(500);
-            entity.Property(e => e.PasswordSalt).HasMaxLength(500);
-            entity.Property(e => e.PhoneNumber).HasMaxLength(20);
-            entity.Property(e => e.Username).HasMaxLength(50);
+            entity.HasKey(x => x.Id);
 
-            entity.HasMany(d => d.Roles).WithMany(p => p.Users)
-                .UsingEntity<Dictionary<string, object>>(
-                    "UserRole",
-                    r => r.HasOne<Role>().WithMany()
-                        .HasForeignKey("RoleId")
-                        .HasConstraintName("FK_UserRoles_Roles"),
-                    l => l.HasOne<User>().WithMany()
-                        .HasForeignKey("UserId")
-                        .HasConstraintName("FK_UserRoles_Users"),
-                    j =>
-                    {
-                        j.HasKey("UserId", "RoleId");
-                        j.ToTable("UserRoles");
-                        j.HasIndex(new[] { "RoleId" }, "IX_UserRoles_RoleId");
-                    });
+            entity.HasIndex(x => x.Email)
+                .IsUnique()
+                .HasDatabaseName("UQ_Users_Email");
+
+            entity.HasIndex(x => x.Username)
+                .IsUnique()
+                .HasDatabaseName("UQ_Users_Username");
+
+            entity.Property(x => x.FirstName)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(x => x.LastName)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(x => x.Email)
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(x => x.Username)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(x => x.PasswordHash)
+                .HasMaxLength(500)
+                .IsRequired();
+
+            entity.Property(x => x.PasswordSalt)
+                .HasMaxLength(500)
+                .IsRequired();
+
+            entity.Property(x => x.BirthDate)
+                .HasColumnType("date");
+
+            entity.Property(x => x.ProfilePicture)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.PhoneNumber)
+                .HasMaxLength(20);
+
+            entity.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+        });
+
+        modelBuilder.Entity<UserRole>(entity =>
+        {
+            entity.HasKey(x =>
+                new
+                {
+                    x.UserId,
+                    x.RoleId
+                });
+
+            entity.ToTable("UserRoles");
+
+            entity.HasIndex(x => x.RoleId)
+                .HasDatabaseName("IX_UserRoles_RoleId");
+
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.UserRoles)
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_UserRoles_Users");
+
+            entity.HasOne(x => x.Role)
+                .WithMany(x => x.UserRoles)
+                .HasForeignKey(x => x.RoleId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_UserRoles_Roles");
+        });
+
+        modelBuilder.Entity<Ticket>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.HasIndex(x => x.TicketNumber)
+                .IsUnique()
+                .HasDatabaseName("UQ_Tickets_TicketNumber");
+
+            entity.HasIndex(x => x.CategoryId)
+                .HasDatabaseName("IX_Tickets_CategoryId");
+
+            entity.HasIndex(x => x.CreatedById)
+                .HasDatabaseName("IX_Tickets_CreatedById");
+
+            entity.HasIndex(x => x.AssignedToId)
+                .HasDatabaseName("IX_Tickets_AssignedToId");
+
+            entity.HasIndex(x => x.Status)
+                .HasDatabaseName("IX_Tickets_Status");
+
+            entity.HasIndex(x => x.Priority)
+                .HasDatabaseName("IX_Tickets_Priority");
+
+            entity.Property(x => x.TicketNumber)
+                .HasMaxLength(30)
+                .IsRequired();
+
+            entity.Property(x => x.Title)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.Description)
+                .IsRequired();
+
+            entity.Property(x => x.Status)
+                .HasDefaultValue((byte)1);
+
+            entity.Property(x => x.Priority)
+                .HasDefaultValue((byte)2);
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.Property(x => x.IsDeleted)
+                .HasDefaultValue(false);
+
+            entity.HasOne(x => x.Category)
+                .WithMany(x => x.Tickets)
+                .HasForeignKey(x => x.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Tickets_Categories");
+
+            entity.HasOne(x => x.CreatedBy)
+                .WithMany(x => x.TicketCreatedBies)
+                .HasForeignKey(x => x.CreatedById)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Tickets_CreatedBy");
+
+            entity.HasOne(x => x.AssignedTo)
+                .WithMany(x => x.TicketAssignedTos)
+                .HasForeignKey(x => x.AssignedToId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Tickets_AssignedTo");
+        });
+
+        modelBuilder.Entity<TicketComment>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.HasIndex(x => x.TicketId)
+                .HasDatabaseName("IX_TicketComments_TicketId");
+
+            entity.Property(x => x.Content)
+                .IsRequired();
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.HasOne(x => x.Ticket)
+                .WithMany(x => x.TicketComments)
+                .HasForeignKey(x => x.TicketId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_TicketComments_Tickets");
+
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.TicketComments)
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_TicketComments_Users");
+        });
+
+        modelBuilder.Entity<TicketAttachment>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.HasIndex(x => x.TicketId)
+                .HasDatabaseName("IX_TicketAttachments_TicketId");
+
+            entity.Property(x => x.FileName)
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(x => x.StoredFileName)
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(x => x.FilePath)
+                .HasMaxLength(1000)
+                .IsRequired();
+
+            entity.Property(x => x.ContentType)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.HasOne(x => x.Ticket)
+                .WithMany(x => x.TicketAttachments)
+                .HasForeignKey(x => x.TicketId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_TicketAttachments_Tickets");
+
+            entity.HasOne(x => x.UploadedBy)
+                .WithMany(x => x.TicketAttachments)
+                .HasForeignKey(x => x.UploadedById)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_TicketAttachments_Users");
+        });
+
+        modelBuilder.Entity<TicketHistory>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.ToTable("TicketHistory");
+
+            entity.HasIndex(x => x.TicketId)
+                .HasDatabaseName("IX_TicketHistory_TicketId");
+
+            entity.Property(x => x.Action)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(x => x.OldValue)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.NewValue)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.HasOne(x => x.Ticket)
+                .WithMany(x => x.TicketHistories)
+                .HasForeignKey(x => x.TicketId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_TicketHistory_Tickets");
+
+            entity.HasOne(x => x.ChangedBy)
+                .WithMany(x => x.TicketHistories)
+                .HasForeignKey(x => x.ChangedById)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_TicketHistory_Users");
         });
 
         OnModelCreatingPartial(modelBuilder);
     }
 
-    partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+    partial void OnModelCreatingPartial(
+        ModelBuilder modelBuilder);
 }
