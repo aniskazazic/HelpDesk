@@ -1,39 +1,128 @@
 using FluentValidation;
+using HelpDesk.API.Services.AccessManager;
+using HelpDesk.Common.Services.CryptoService;
+using HelpDesk.Model.Requests;
+using HelpDesk.Services.Database;
+using HelpDesk.Services.Interfaces;
+using HelpDesk.Services.Services;
+using HelpDesk.Services.Validators;
 using Mapster;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using HelpDesk.Services.Database;
 using System.Text;
+using EasyTab.API.Services.AccessManager;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddMapster();
 
 // Add services to the container.
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IRoleService, RoleService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddScoped<ITicketCommentService, TicketCommentService>();
+builder.Services.AddScoped<ITicketAttachmentService, TicketAttachmentService>();
+builder.Services.AddScoped<ITicketHistoryService, TicketHistoryService>();
+builder.Services.AddScoped<ICryptoService, CryptoService>();
+builder.Services.AddScoped<IAccessManager, AccessManager>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+
+
+// Validators
+builder.Services.AddScoped<IValidator<UserInsertRequest>, UserInsertValidator>();
+builder.Services.AddScoped<IValidator<UserUpdateRequest>, UserUpdateValidator>();
+builder.Services.AddScoped<IValidator<UserPasswordChangeRequest>, UserPasswordChangeValidator>();
+
+builder.Services.AddScoped<IValidator<RoleInsertRequest>, RoleInsertValidator>();
+builder.Services.AddScoped<IValidator<RoleUpdateRequest>, RoleUpdateValidator>();
+
+builder.Services.AddScoped<IValidator<CategoryInsertRequest>, CategoryInsertValidator>();
+builder.Services.AddScoped<IValidator<CategoryUpdateRequest>, CategoryUpdateValidator>();
+
+builder.Services.AddScoped<IValidator<TicketInsertRequest>, TicketInsertValidator>();
+builder.Services.AddScoped<IValidator<TicketUpdateRequest>, TicketUpdateValidator>();
+builder.Services.AddScoped<IValidator<TicketAssignRequest>, TicketAssignValidator>();
+builder.Services.AddScoped<IValidator<TicketStatusChangeRequest>, TicketStatusChangeValidator>();
+
+builder.Services.AddScoped<IValidator<TicketCommentInsertRequest>, TicketCommentInsertValidator>();
+builder.Services.AddScoped<IValidator<TicketCommentUpdateRequest>, TicketCommentUpdateValidator>();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
 
 builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.AddOpenApi();
+builder.Services.AddMapster();
+
+var connectionString = builder.Configuration.GetConnectionString("HelpDeskConnection");
+
+builder.Services.AddDbContext<HelpDeskContext>(options =>
+    options.UseSqlServer(connectionString));
+
+
+builder.Services.AddAuthentication(options => // dodavanje authentfikacije i autorizacije u projekat
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+}).AddJwtBearer(o =>
+{
+    o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidIssuer = builder.Configuration["JwtToken:Issuer"],
+        ValidAudience = builder.Configuration["JwtToken:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JwtToken:SecretKey"] ?? string.Empty)),
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ClockSkew = TimeSpan.Zero
+    };
+});
+builder.Services.AddAuthorization();
+
 builder.Services.AddSwaggerGen(
     options =>
     {
         options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
         {
             Version = "v1",
-            Title = "HelpDesk API",
-            Description = "API for ticket management system."
+            Title = "Second Brain API",
+            Description = "API for managing text documents"
         });
-    }
-);
 
-var connectionString = builder.Configuration.GetConnectionString("HelpDeskConnection");
+        var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+        var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+        if (File.Exists(xmlPath))
+        {
+            options.IncludeXmlComments(xmlPath);
+        }
 
-builder.Services.AddDbContext<HelpDeskContext>(options =>
-    options.UseSqlServer(connectionString));
+        var jwtSecurityScheme = new OpenApiSecurityScheme
+        {
+            BearerFormat = "JWT",
+            Name = "JWT Authentication",
+            In = ParameterLocation.Header,
+            Type = SecuritySchemeType.Http,
+            Scheme = JwtBearerDefaults.AuthenticationScheme,
+            Reference = new OpenApiReference
+            {
+                Id = JwtBearerDefaults.AuthenticationScheme,
+                Type = ReferenceType.SecurityScheme
+            }
+        };
+
+        options.AddSecurityDefinition(jwtSecurityScheme.Reference.Id, jwtSecurityScheme);
+        options.AddSecurityRequirement(new OpenApiSecurityRequirement
+                {
+                    { jwtSecurityScheme, Array.Empty<string>() }
+                });
+    });
+
 
 var app = builder.Build();
 
@@ -48,7 +137,7 @@ var app = builder.Build();
 
 //app.UseHttpsRedirection();
 
-//app.UseAuthorization();
+app.UseAuthorization();
 
 app.MapControllers();
 

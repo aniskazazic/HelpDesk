@@ -29,7 +29,7 @@ public partial class HelpDeskContext : DbContext
     public virtual DbSet<TicketHistory> TicketHistories { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
-
+    public virtual DbSet<RefreshToken> RefreshTokens { get; set; }
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {

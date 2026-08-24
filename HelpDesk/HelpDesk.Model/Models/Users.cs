@@ -23,6 +23,7 @@ namespace HelpDesk.Model.Models
         public DateTime? BirthDate { get; set; }
 
         public string? ProfilePicture { get; set; }
+        public string Role { get; set; } = string.Empty;
 
         public bool IsActive { get; set; }
 

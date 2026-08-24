@@ -48,6 +48,32 @@ namespace HelpDesk.Services.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("HelpDesk.Services.Database.RefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
+                });
+
             modelBuilder.Entity("HelpDesk.Services.Database.Role", b =>
                 {
                     b.Property<int>("Id")
@@ -384,6 +410,17 @@ namespace HelpDesk.Services.Migrations
                     b.ToTable("UserRoles", (string)null);
                 });
 
+            modelBuilder.Entity("HelpDesk.Services.Database.RefreshToken", b =>
+                {
+                    b.HasOne("HelpDesk.Services.Database.User", "User")
+                        .WithMany("RefreshTokens")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("HelpDesk.Services.Database.Role", b =>
                 {
                     b.HasOne("HelpDesk.Services.Database.User", null)
@@ -525,6 +562,8 @@ namespace HelpDesk.Services.Migrations
 
             modelBuilder.Entity("HelpDesk.Services.Database.User", b =>
                 {
+                    b.Navigation("RefreshTokens");
+
                     b.Navigation("Roles");
 
                     b.Navigation("TicketAssignedTos");
