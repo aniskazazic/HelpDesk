@@ -2,24 +2,28 @@
 using HelpDesk.Model.Models;
 using HelpDesk.Model.SearchObjects;
 using HelpDesk.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace HelpDesk.API.Controllers;
-
-[ApiController]
-[Route("[controller]")]
-public class TicketHistoryController : ControllerBase
+namespace HelpDesk.API.Controllers
 {
-    private readonly ITicketHistoryService _service;
 
-    public TicketHistoryController(ITicketHistoryService service)
+    [ApiController]
+    [Route("[controller]")]
+    [Authorize]
+    public class TicketHistoryController : ControllerBase
     {
-        _service = service;
-    }
+        private readonly ITicketHistoryService _service;
 
-    [HttpGet("ticket/{ticketId:int}")]
-    public async Task<ActionResult<List<TicketHistory>>> GetByTicketId(int ticketId)
-    {
-        return Ok(await _service.GetByTicketIdAsync(ticketId));
+        public TicketHistoryController(ITicketHistoryService service)
+        {
+            _service = service;
+        }
+
+        [HttpGet("ticket/{ticketId:int}")]
+        public async Task<ActionResult<List<TicketHistory>>> GetByTicketId(int ticketId)
+        {
+            return Ok(await _service.GetByTicketIdAsync(ticketId));
+        }
     }
 }

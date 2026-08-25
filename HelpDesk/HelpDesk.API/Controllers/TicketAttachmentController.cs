@@ -4,12 +4,14 @@ using HelpDesk.Model.Requests;
 using HelpDesk.Model.SearchObjects;
 using HelpDesk.Services.Database;
 using HelpDesk.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HelpDesk.API.Controllers
 {
     [ApiController]
     [Route("[controller]")]
+    [Authorize]
     public class TicketAttachmentController : ControllerBase
     {
         private readonly ITicketAttachmentService _service;
@@ -51,6 +53,18 @@ namespace HelpDesk.API.Controllers
                 return NotFound();
 
             return File(result.Value.Stream, result.Value.ContentType, result.Value.FileName);
+        }
+
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var result = await _service.DeleteAsync(id);
+
+            if (!result)
+                return NotFound();
+
+            return NoContent();
         }
 
     }

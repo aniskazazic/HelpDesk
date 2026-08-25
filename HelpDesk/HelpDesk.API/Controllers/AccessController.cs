@@ -21,6 +21,7 @@ namespace HelpDesk.API.Controllers
         }
 
         [HttpPost("Login")]
+        [AllowAnonymous]
         public async Task<ActionResult> Login([FromBody] UserLoginRequest request)
         {
             var result = await _accessManager.LoginAsync(request);
@@ -28,6 +29,7 @@ namespace HelpDesk.API.Controllers
         }
 
         [HttpPost("LoginWithRefreshToken")]
+        [AllowAnonymous]
         public async Task<ActionResult> LoginWithRefreshToken([FromBody] RefreshAccessTokenRequest request)
         {
             var result = await _accessManager.LoginWithRefreshTokenAsync(request);

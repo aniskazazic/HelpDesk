@@ -4,10 +4,6 @@ using HelpDesk.Model.Exceptions;
 using HelpDesk.Model.Models;
 using HelpDesk.Services.Database;
 using HelpDesk.Services.Interfaces;
-using HelpDesk.API.Services.AccessManager;
-using HelpDesk.Model.Access;
-using HelpDesk.Model.Models;
-using HelpDesk.Services.Interfaces;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Runtime.InteropServices;
@@ -16,7 +12,7 @@ using System.Security.Cryptography;
 using System.Text;
 using HelpDesk.Common.Services.CryptoService;
 
-namespace EasyTab.API.Services.AccessManager
+namespace HelpDesk.API.Services.AccessManager
 {
     public class AccessManager : IAccessManager
     {
@@ -131,7 +127,7 @@ namespace EasyTab.API.Services.AccessManager
                 throw new UserException("Korisnik nije pronađen!");
             }
 
-            if (user.IsActive)
+            if (!user.IsActive)
             {
                 throw new UserException("Korisnik nije aktivan!");
             }
