@@ -69,17 +69,20 @@ namespace HelpDesk.API.Services.AccessManager
 
             var secretKey = Encoding.ASCII.GetBytes(secretKeyString);
 
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimNames.Id, user.Id.ToString()),
+                new Claim(ClaimNames.FirstName, user.FirstName),
+                new Claim(ClaimNames.LastName, user.LastName),
+                new Claim(ClaimNames.Email, user.Email),
+                new Claim(ClaimNames.IsActive, user.IsActive.ToString())
+            };
+
+            claims.AddRange(user.Roles.Select(r => new Claim(ClaimTypes.Role, r)));
+
             var tokenDescriptor = new SecurityTokenDescriptor
             {
-                Subject = new ClaimsIdentity(new[]
-                {
-                    new Claim(ClaimNames.Id, user.Id.ToString()),
-                    new Claim(ClaimNames.FirstName, user.FirstName),
-                    new Claim(ClaimNames.LastName, user.LastName),
-                    new Claim(ClaimNames.Email, user.Email),
-                    new Claim(ClaimNames.Role, user.Role),
-                    new Claim(ClaimNames.IsActive, user.IsActive.ToString())
-                }),
+                Subject = new ClaimsIdentity(claims),
                 Expires = DateTime.UtcNow.AddMinutes(durationInMinutes),
                 Issuer = issuer,
                 Audience = audience,

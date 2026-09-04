@@ -15,17 +15,18 @@ namespace HelpDesk.API.Controllers
     public class TicketAttachmentController : ControllerBase
     {
         private readonly ITicketAttachmentService _service;
+        private readonly ICurrentUserService _currentUser;
 
-        public TicketAttachmentController(ITicketAttachmentService service)
+        public TicketAttachmentController(ITicketAttachmentService service, ICurrentUserService currentUser)
         {
             _service = service;
+            _currentUser = currentUser;
         }
 
         [HttpPost("upload")]
         [RequestSizeLimit(10_000_000)]
         public async Task<ActionResult<TicketAttachments>> Upload(
             [FromForm] int ticketId,
-            [FromForm] int uploadedById,
             IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -33,9 +34,10 @@ namespace HelpDesk.API.Controllers
 
             await using var stream = file.OpenReadStream();
 
+            // Ko je upload-ovao dolazi UVIJEK iz tokena, nikad od klijenta.
             var result = await _service.UploadAsync(
                 ticketId,
-                uploadedById,
+                _currentUser.RequireUserId(),
                 stream,
                 file.FileName,
                 file.ContentType,

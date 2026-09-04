@@ -17,9 +17,21 @@ namespace HelpDesk.API.Controllers
             TicketCommentInsertRequest,
             TicketCommentUpdateRequest>
     {
-        public TicketCommentController(ITicketCommentService service)
+        private readonly ICurrentUserService _currentUser;
+
+        public TicketCommentController(ITicketCommentService service, ICurrentUserService currentUser)
             : base(service)
         {
+            _currentUser = currentUser;
+        }
+
+        // Autor komentara dolazi UVIJEK iz tokena, nikad od klijenta.
+        [HttpPost]
+        public override async Task<TicketComments> Create([FromBody] TicketCommentInsertRequest request)
+        {
+            request.UserId = _currentUser.RequireUserId();
+
+            return await _service.CreateAsync(request);
         }
     }
 }

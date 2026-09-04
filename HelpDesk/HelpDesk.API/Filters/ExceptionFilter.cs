@@ -4,7 +4,7 @@ using HelpDesk.Model.Exceptions;
 using System.Net;
 using System.Runtime.InteropServices;
 
-namespace SecondBrain.API.Filters
+namespace HelpDesk.API.Filters
 {
     public class ExceptionFilter : ExceptionFilterAttribute
     {
@@ -37,6 +37,12 @@ namespace SecondBrain.API.Filters
                 context.ModelState.AddModelError("userError", ue.Message);
                 context.HttpContext.Response.StatusCode = (int)HttpStatusCode.BadRequest;
                 _logger.LogWarning("User rule: {Message}", ue.Message);
+            }
+            else if (context.Exception is UnauthorizedAccessException uae)
+            {
+                context.ModelState.AddModelError("forbidden", uae.Message);
+                context.HttpContext.Response.StatusCode = (int)HttpStatusCode.Forbidden;
+                _logger.LogWarning("Forbidden: {Message}", uae.Message);
             }
             else
             {

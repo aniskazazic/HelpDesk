@@ -40,6 +40,11 @@ namespace HelpDesk.API.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> Register([FromBody] UserInsertRequest request)
         {
+            // Sigurnosno: RoleIds se NIKAD ne uzima od anonimnog pozivaoca,
+            // inače bi svako mogao da se registruje direktno kao Admin.
+            // UserService.CreateAsync automatski dodjeljuje default "User" rolu kad je RoleIds null.
+            request.RoleIds = null;
+
             await _userService.CreateAsync(request);
             return Ok("Registracija uspješno izvršena !");
         }
