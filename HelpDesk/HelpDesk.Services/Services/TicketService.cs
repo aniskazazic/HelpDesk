@@ -7,24 +7,20 @@ using HelpDesk.Services.Database;
 using HelpDesk.Services.Interfaces;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HelpDesk.Services.Services
 {
     public class TicketService
-    : BaseCRUDService<
-        Tickets,
-        TicketSearchObject,
-        Ticket,
-        TicketInsertRequest,
-        TicketUpdateRequest>,
-      ITicketService
+        : BaseCRUDService<
+            Tickets,
+            TicketSearchObject,
+            Ticket,
+            TicketInsertRequest,
+            TicketUpdateRequest>,
+          ITicketService
     {
         private readonly ITicketHistoryService _historyService;
+        private readonly ICurrentUserService _currentUser;
         private readonly IValidator<TicketAssignRequest> _assignValidator;
         private readonly IValidator<TicketStatusChangeRequest> _statusValidator;
 
@@ -35,7 +31,8 @@ namespace HelpDesk.Services.Services
             IValidator<TicketUpdateRequest> updateValidator,
             IValidator<TicketAssignRequest> assignValidator,
             IValidator<TicketStatusChangeRequest> statusValidator,
-            ITicketHistoryService historyService)
+            ITicketHistoryService historyService,
+            ICurrentUserService currentUser)
             : base(
                 context,
                 mapper,
@@ -45,9 +42,12 @@ namespace HelpDesk.Services.Services
             _assignValidator = assignValidator;
             _statusValidator = statusValidator;
             _historyService = historyService;
+            _currentUser = currentUser;
         }
 
-        protected override IQueryable<Ticket> ApplyFilter(IQueryable<Ticket> query, TicketSearchObject? searchObject)
+        protected override IQueryable<Ticket> ApplyFilter(
+            IQueryable<Ticket> query,
+            TicketSearchObject? searchObject)
         {
             query = query
                 .Include(x => x.Category)
@@ -56,55 +56,46 @@ namespace HelpDesk.Services.Services
 
             query = query.Where(x => !x.IsDeleted);
 
-            if (!string.IsNullOrWhiteSpace(
-                    searchObject?.TicketNumber))
+            if (!string.IsNullOrWhiteSpace(searchObject?.TicketNumber))
             {
                 query = query.Where(x =>
-                    x.TicketNumber ==
-                    searchObject.TicketNumber);
+                    x.TicketNumber == searchObject.TicketNumber);
             }
 
-            if (!string.IsNullOrWhiteSpace(
-                    searchObject?.Title))
+            if (!string.IsNullOrWhiteSpace(searchObject?.Title))
             {
                 query = query.Where(x =>
-                    x.Title.Contains(
-                        searchObject.Title));
+                    x.Title.Contains(searchObject.Title));
             }
 
             if (searchObject?.Status.HasValue == true)
             {
                 query = query.Where(x =>
-                    x.Status ==
-                    searchObject.Status.Value);
+                    x.Status == searchObject.Status.Value);
             }
 
             if (searchObject?.Priority.HasValue == true)
             {
                 query = query.Where(x =>
-                    x.Priority ==
-                    searchObject.Priority.Value);
+                    x.Priority == searchObject.Priority.Value);
             }
 
             if (searchObject?.CategoryId.HasValue == true)
             {
                 query = query.Where(x =>
-                    x.CategoryId ==
-                    searchObject.CategoryId.Value);
+                    x.CategoryId == searchObject.CategoryId.Value);
             }
 
             if (searchObject?.CreatedById.HasValue == true)
             {
                 query = query.Where(x =>
-                    x.CreatedById ==
-                    searchObject.CreatedById.Value);
+                    x.CreatedById == searchObject.CreatedById.Value);
             }
 
             if (searchObject?.AssignedToId.HasValue == true)
             {
                 query = query.Where(x =>
-                    x.AssignedToId ==
-                    searchObject.AssignedToId.Value);
+                    x.AssignedToId == searchObject.AssignedToId.Value);
             }
 
             if (searchObject?.UnassignedOnly == true)
@@ -116,19 +107,16 @@ namespace HelpDesk.Services.Services
             if (searchObject?.CreatedFrom.HasValue == true)
             {
                 query = query.Where(x =>
-                    x.CreatedAt >=
-                    searchObject.CreatedFrom.Value);
+                    x.CreatedAt >= searchObject.CreatedFrom.Value);
             }
 
             if (searchObject?.CreatedTo.HasValue == true)
             {
                 query = query.Where(x =>
-                    x.CreatedAt <=
-                    searchObject.CreatedTo.Value);
+                    x.CreatedAt <= searchObject.CreatedTo.Value);
             }
 
-            if (!string.IsNullOrWhiteSpace(
-                    searchObject?.FTS))
+            if (!string.IsNullOrWhiteSpace(searchObject?.FTS))
             {
                 query = query.Where(x =>
                     x.TicketNumber.Contains(searchObject.FTS) ||
@@ -166,16 +154,20 @@ namespace HelpDesk.Services.Services
                 Description = entity.Description,
                 Status = entity.Status,
                 Priority = entity.Priority,
+
                 CategoryId = entity.CategoryId,
                 CategoryName = entity.Category?.Name,
+
                 CreatedById = entity.CreatedById,
                 CreatedByName = entity.CreatedBy == null
                     ? null
                     : $"{entity.CreatedBy.FirstName} {entity.CreatedBy.LastName}",
+
                 AssignedToId = entity.AssignedToId,
                 AssignedToName = entity.AssignedTo == null
                     ? null
                     : $"{entity.AssignedTo.FirstName} {entity.AssignedTo.LastName}",
+
                 CreatedAt = entity.CreatedAt,
                 UpdatedAt = entity.UpdatedAt,
                 ResolvedAt = entity.ResolvedAt,
@@ -183,8 +175,11 @@ namespace HelpDesk.Services.Services
             };
         }
 
-        protected override async Task BeforeInsert( Ticket entity, TicketInsertRequest request)
+        protected override async Task BeforeInsert(
+            Ticket entity,
+            TicketInsertRequest request)
         {
+            entity.CreatedById = _currentUser.RequireUserId();
             entity.Status = 1;
             entity.IsDeleted = false;
 
@@ -217,34 +212,36 @@ namespace HelpDesk.Services.Services
                     $"HD-{year}-{count:D6}";
             }
             while (await Context.Tickets.AnyAsync(
-                       x =>
-                           x.TicketNumber ==
-                           ticketNumber));
+                       x => x.TicketNumber == ticketNumber));
 
             return ticketNumber;
         }
 
-        protected override async Task BeforeUpdate( Ticket entity, TicketUpdateRequest request)
+        protected override async Task BeforeUpdate(
+            Ticket entity,
+            TicketUpdateRequest request)
         {
             if (request.CategoryId.HasValue &&
                 !await Context.Categories.AnyAsync(
-                    x => x.Id ==
-                        request.CategoryId.Value))
+                    x => x.Id == request.CategoryId.Value))
             {
                 throw new KeyNotFoundException(
                     "Kategorija nije pronađena.");
             }
         }
 
-        public async Task<Tickets?> AssignAsync(int id, TicketAssignRequest request)
+        public async Task<Tickets?> AssignAsync(
+            int id,
+            TicketAssignRequest request)
         {
             var validation =
-                await _assignValidator
-                    .ValidateAsync(request);
+                await _assignValidator.ValidateAsync(request);
 
             if (!validation.IsValid)
+            {
                 throw new ValidationException(
                     validation.Errors);
+            }
 
             var ticket = await Context.Tickets
                 .FirstOrDefaultAsync(x =>
@@ -262,8 +259,10 @@ namespace HelpDesk.Services.Services
                         x.IsActive);
 
                 if (!userExists)
+                {
                     throw new KeyNotFoundException(
                         "Agent nije pronađen ili nije aktivan.");
+                }
             }
 
             var oldAssignedTo =
@@ -277,21 +276,21 @@ namespace HelpDesk.Services.Services
 
             await Context.SaveChangesAsync();
 
-            // Current user ćemo ubaciti kada napravimo JWT.
-            // Za sada history entry ostavljamo za taj korak.
-
             return await GetByIdAsync(id);
         }
 
-        public async Task<Tickets?> ChangeStatusAsync( int id, TicketStatusChangeRequest request)
+        public async Task<Tickets?> ChangeStatusAsync(
+            int id,
+            TicketStatusChangeRequest request)
         {
             var validation =
-                await _statusValidator
-                    .ValidateAsync(request);
+                await _statusValidator.ValidateAsync(request);
 
             if (!validation.IsValid)
+            {
                 throw new ValidationException(
                     validation.Errors);
+            }
 
             var ticket = await Context.Tickets
                 .FirstOrDefaultAsync(x =>
@@ -334,6 +333,47 @@ namespace HelpDesk.Services.Services
             return await GetByIdAsync(id);
         }
 
+        public async Task<TicketStatistics> GetStatisticsAsync()
+        {
+            var tickets = Context.Tickets
+                .AsNoTracking()
+                .Where(x => !x.IsDeleted);
+
+            var totalTickets =
+                await tickets.CountAsync();
+
+            var byStatus =
+                await tickets
+                    .GroupBy(x => x.Status)
+                    .Select(g => new
+                    {
+                        Status = g.Key,
+                        Count = g.Count()
+                    })
+                    .ToDictionaryAsync(
+                        x => x.Status,
+                        x => x.Count);
+
+            var byPriority =
+                await tickets
+                    .GroupBy(x => x.Priority)
+                    .Select(g => new
+                    {
+                        Priority = g.Key,
+                        Count = g.Count()
+                    })
+                    .ToDictionaryAsync(
+                        x => x.Priority,
+                        x => x.Count);
+
+            return new TicketStatistics
+            {
+                TotalTickets = totalTickets,
+                TicketsByStatus = byStatus,
+                TicketsByPriority = byPriority
+            };
+        }
+
         public override async Task<bool> DeleteAsync(int id)
         {
             var ticket = await Context.Tickets
@@ -342,8 +382,10 @@ namespace HelpDesk.Services.Services
                     !x.IsDeleted);
 
             if (ticket == null)
+            {
                 throw new KeyNotFoundException(
                     $"Ticket sa ID {id} nije pronađen.");
+            }
 
             ticket.IsDeleted = true;
             ticket.UpdatedAt = DateTime.UtcNow;

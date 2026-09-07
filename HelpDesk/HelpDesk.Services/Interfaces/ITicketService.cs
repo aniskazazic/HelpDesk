@@ -19,4 +19,6 @@ public interface ITicketService
     Task<Tickets?> ChangeStatusAsync(
         int id,
         TicketStatusChangeRequest request);
+
+    Task<TicketStatistics> GetStatisticsAsync();
 }

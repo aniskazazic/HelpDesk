@@ -1,0 +1,26 @@
+## .NET build artifacts
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+
+## Visual Studio
+.vs/
+*.userosscache
+*.sln.docstates
+
+## Rider / JetBrains
+.idea/
+
+## VS Code
+.vscode/
+
+## macOS / Windows junk
+.DS_Store
+Thumbs.db
+
+## Local secrets / environment overrides (never commit real secrets)
+appsettings.Local.json
+appsettings.*.local.json
