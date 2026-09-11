@@ -12,12 +12,24 @@ dependencies:
     sdk: flutter
   dio: ^5.4.0
   flutter_secure_storage: 8.1.0
+  cupertino_icons: ^1.0.8
+  http: ^1.6.0
+  provider: ^6.1.5+1
+  json_annotation: ^4.11.0
+  intl: ^0.20.2
+  flutter_form_builder: ^10.3.0+2
+  form_builder_validators: ^11.3.0
+  file_picker: ^11.0.2
+  http_parser: ^4.1.2
+  fl_chart: ^0.70.2
   jwt_decoder: ^2.0.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  json_serializable: ^6.13.0
+  build_runner: ^2.4.13
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

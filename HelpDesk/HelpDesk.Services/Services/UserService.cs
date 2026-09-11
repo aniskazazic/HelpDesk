@@ -44,6 +44,17 @@ namespace HelpDesk.Services.Services
             _cryptoService = cryptoService;
         }
 
+        protected override async Task<IQueryable<User>> IncludeRelatedEntitiesAsync(
+            UserSearchObject? search,
+            IQueryable<User> query)
+        {
+            query = query
+                .Include(x => x.UserRoles)
+                .ThenInclude(x => x.Role);
+
+            return await Task.FromResult(query);
+        }
+
         protected override IQueryable<User> ApplyFilter(IQueryable<User> query,UserSearchObject? searchObject)
         {
             if (!string.IsNullOrWhiteSpace(
@@ -360,6 +371,11 @@ namespace HelpDesk.Services.Services
             }
 
             await Context.SaveChangesAsync();
+        }
+
+        public override async Task<Users?> GetByIdAsync(int id)
+        {
+            return await GetWithRoleByIdAsync(id);
         }
     }
 }
