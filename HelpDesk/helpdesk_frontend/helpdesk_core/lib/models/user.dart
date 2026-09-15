@@ -1,3 +1,8 @@
+import 'package:json_annotation/json_annotation.dart';
+
+part 'user.g.dart';
+
+@JsonSerializable()
 class User {
   final int id;
   final String firstName;
@@ -9,6 +14,7 @@ class User {
   final String? profilePicture;
   final bool isActive;
   final DateTime createdAt;
+  @JsonKey(defaultValue: <String>[])
   final List<String> roles;
 
   User({
@@ -25,23 +31,8 @@ class User {
     required this.roles,
   });
 
-/*
-  factory User.fromJson(Map<String, dynamic> json) {
-    return User(
-      id: json['id'],
-      firstName: json['firstName'],
-      lastName: json['lastName'],
-      email: json['email'],
-      username: json['username'],
-      phoneNumber: json['phoneNumber'],
-      birthDate: json['birthDate'] != null ? DateTime.parse(json['birthDate']) : null,
-      profilePicture: json['profilePicture'],
-      isActive: json['isActive'],
-      createdAt: DateTime.parse(json['createdAt']),
-      roles: List<String>.from(json['roles'] ?? []),
-    );
-  }
-  */
+  factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
+  Map<String, dynamic> toJson() => _$UserToJson(this);
 
   bool hasRole(String role) => roles.contains(role);
 }

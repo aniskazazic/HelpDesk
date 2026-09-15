@@ -1,6 +1,9 @@
 library helpdesk_core;
 
 export 'models/models.dart';
+export 'exceptions/exceptions.dart';
+export 'services/services.dart';
+export 'providers/providers.dart';
 
 class Calculator {
   /// Returns [value] plus 1.

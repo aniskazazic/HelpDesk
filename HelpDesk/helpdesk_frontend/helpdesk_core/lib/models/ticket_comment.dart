@@ -1,3 +1,8 @@
+import 'package:json_annotation/json_annotation.dart';
+
+part 'ticket_comment.g.dart';
+
+@JsonSerializable()
 class TicketComment {
   final int id;
   final int ticketId;
@@ -17,22 +22,7 @@ class TicketComment {
     this.updatedAt,
   });
 
-
-/*
-  factory TicketComment.fromJson(Map<String, dynamic> json) {
-    return TicketComment(
-      id: json['id'],
-      ticketId: json['ticketId'],
-      userId: json['userId'],
-      userName: json['userName'],
-      content: json['content'],
-      createdAt: DateTime.parse(json['createdAt']),
-      updatedAt: json['updatedAt'] != null ? DateTime.parse(json['updatedAt']) : null,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-        'content': content,
-      };
-      */
+  factory TicketComment.fromJson(Map<String, dynamic> json) =>
+      _$TicketCommentFromJson(json);
+  Map<String, dynamic> toJson() => _$TicketCommentToJson(this);
 }

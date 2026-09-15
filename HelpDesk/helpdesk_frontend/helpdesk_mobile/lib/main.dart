@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:helpdesk_core/helpdesk_core.dart';
 
 void main() {
+  ApiConfig.baseUrl = const String.fromEnvironment(
+    "BASE_URL",
+    defaultValue: "http://localhost:10.0.2.2",
+  );
   runApp(const MyApp());
 }
 

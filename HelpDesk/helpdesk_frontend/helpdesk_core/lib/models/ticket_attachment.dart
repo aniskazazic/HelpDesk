@@ -1,3 +1,8 @@
+import 'package:json_annotation/json_annotation.dart';
+
+part 'ticket_attachment.g.dart';
+
+@JsonSerializable()
 class TicketAttachment {
   final int id;
   final int ticketId;
@@ -23,20 +28,7 @@ class TicketAttachment {
     required this.createdAt,
   });
 
-/*
-  factory TicketAttachment.fromJson(Map<String, dynamic> json) {
-    return TicketAttachment(
-      id: json['id'],
-      ticketId: json['ticketId'],
-      uploadedById: json['uploadedById'],
-      uploadedByName: json['uploadedByName'],
-      fileName: json['fileName'],
-      storedFileName: json['storedFileName'],
-      filePath: json['filePath'],
-      contentType: json['contentType'],
-      fileSize: json['fileSize'],
-      createdAt: DateTime.parse(json['createdAt']),
-    );
-  }
-  */
+  factory TicketAttachment.fromJson(Map<String, dynamic> json) =>
+      _$TicketAttachmentFromJson(json);
+  Map<String, dynamic> toJson() => _$TicketAttachmentToJson(this);
 }

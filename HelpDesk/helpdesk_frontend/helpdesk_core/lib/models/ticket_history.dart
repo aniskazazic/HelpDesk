@@ -1,3 +1,8 @@
+import 'package:json_annotation/json_annotation.dart';
+
+part 'ticket_history.g.dart';
+
+@JsonSerializable()
 class TicketHistory {
   final int id;
   final int ticketId;
@@ -19,18 +24,7 @@ class TicketHistory {
     required this.createdAt,
   });
 
-/*
-  factory TicketHistory.fromJson(Map<String, dynamic> json) {
-    return TicketHistory(
-      id: json['id'],
-      ticketId: json['ticketId'],
-      changedById: json['changedById'],
-      changedByName: json['changedByName'],
-      action: json['action'],
-      oldValue: json['oldValue'],
-      newValue: json['newValue'],
-      createdAt: DateTime.parse(json['createdAt']),
-    );
-  }
-  */
+  factory TicketHistory.fromJson(Map<String, dynamic> json) =>
+      _$TicketHistoryFromJson(json);
+  Map<String, dynamic> toJson() => _$TicketHistoryToJson(this);
 }

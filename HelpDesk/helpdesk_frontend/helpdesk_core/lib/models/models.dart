@@ -8,3 +8,4 @@ export 'ticket_attachment.dart';
 export 'ticket_history.dart';
 export 'ticket_statistics.dart';
 export 'user.dart';
+export 'paged_result.dart';
