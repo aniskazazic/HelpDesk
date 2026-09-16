@@ -16,11 +16,13 @@ namespace HelpDesk.API.Controllers
     {
         private readonly ITicketAttachmentService _service;
         private readonly ICurrentUserService _currentUser;
+        private readonly ITicketService _ticketService;
 
-        public TicketAttachmentController(ITicketAttachmentService service, ICurrentUserService currentUser)
+        public TicketAttachmentController(ITicketAttachmentService service, ICurrentUserService currentUser, ITicketService ticketService)
         {
             _service = service;
             _currentUser = currentUser;
+            _ticketService = ticketService;
         }
 
         [HttpPost("upload")]
@@ -69,5 +71,29 @@ namespace HelpDesk.API.Controllers
             return NoContent();
         }
 
+
+        [HttpGet("ticket/{ticketId:int}")]
+        public async Task<ActionResult<List<TicketAttachments>>> GetByTicketId(int ticketId)
+        {
+            await EnsureTicketAccessAsync(ticketId);
+            return Ok(await _service.GetByTicketIdAsync(ticketId));
+        }
+
+        private bool IsPrivileged()
+            => _currentUser.IsInRole("Admin") || _currentUser.IsInRole("Agent");
+
+        private async Task EnsureTicketAccessAsync(int ticketId)
+        {
+            if (IsPrivileged())
+                return;
+
+            var ticket = await _ticketService.GetByIdAsync(ticketId);
+
+            if (ticket == null)
+                throw new UnauthorizedAccessException("Tiket ne postoji.");
+
+            if (ticket.CreatedById != _currentUser.UserId)
+                throw new UnauthorizedAccessException("Nemate pristup prilozima ovog tiketa.");
+        }
     }
 }

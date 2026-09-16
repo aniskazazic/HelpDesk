@@ -9,3 +9,4 @@ export 'ticket_history.dart';
 export 'ticket_statistics.dart';
 export 'user.dart';
 export 'paged_result.dart';
+export 'downloaded_file.dart';

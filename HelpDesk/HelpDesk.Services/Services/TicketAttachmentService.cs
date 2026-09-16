@@ -148,6 +148,29 @@ namespace HelpDesk.Services.Services
             return true;
         }
 
+    public async Task<List<TicketAttachments>> GetByTicketIdAsync(int ticketId){
+        return await _context.TicketAttachments
+            .AsNoTracking()
+            .Include(x => x.UploadedBy)
+            .Where(x => x.TicketId == ticketId)
+            .OrderByDescending(x => x.CreatedAt)
+                .Select(x => new TicketAttachments
+                {
+                    Id = x.Id,
+                    TicketId = x.TicketId,
+                    UploadedById = x.UploadedById,
+                    UploadedByName = x.UploadedBy == null
+                        ? null
+                        : x.UploadedBy.FirstName + " " + x.UploadedBy.LastName,
+                    FileName = x.FileName,
+                    StoredFileName = x.StoredFileName,
+                    FilePath = x.FilePath,
+                    ContentType = x.ContentType,
+                    FileSize = x.FileSize,
+                    CreatedAt = x.CreatedAt
+                }).ToListAsync();
+}
+
         private async Task<TicketAttachments?> MapToModelAsync(int id)
         {
             return await _context.TicketAttachments

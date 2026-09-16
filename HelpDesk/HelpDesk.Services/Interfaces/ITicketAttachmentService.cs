@@ -18,4 +18,6 @@ public interface ITicketAttachmentService
         DownloadAsync(int id);
 
     Task<bool> DeleteAsync(int id);
+
+    Task<List<TicketAttachments>> GetByTicketIdAsync(int ticketId);
 }
