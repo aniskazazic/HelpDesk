@@ -84,6 +84,13 @@ public class UserController
         });
     }
 
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    public override async Task<Users> Create([FromBody] UserInsertRequest request)
+    {
+        return await base.Create(request);
+    }
+
     // Korisnik može mijenjati SVOJE podatke, ali ne svoje role/IsActive - to samo Admin.
     [HttpPut("{id}")]
     public override async Task<Users?> Update(int id, [FromBody] UserUpdateRequest request)
@@ -92,9 +99,11 @@ public class UserController
 
         if (!_currentUser.IsInRole("Admin"))
         {
-            // Sigurnosno: običan korisnik ne smije sam sebi dodijeliti role ili se (de)aktivirati.
             request.RoleIds = null;
             request.IsActive = null;
+
+            request.Password = null;
+            request.PasswordConfirmation = null;
         }
 
         return await _service.UpdateAsync(id, request);

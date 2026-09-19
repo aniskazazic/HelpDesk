@@ -370,8 +370,7 @@ namespace HelpDesk.Services.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("ProfilePicture")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Username")
                         .IsRequired()

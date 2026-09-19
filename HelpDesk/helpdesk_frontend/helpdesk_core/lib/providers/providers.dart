@@ -5,3 +5,5 @@ export 'ticket_provider.dart';
 export 'ticket_comment_provider.dart';
 export 'ticket_history_provider.dart';
 export 'ticket_attachment_provider.dart';
+export 'user_provider.dart';
+export 'role_provider.dart';

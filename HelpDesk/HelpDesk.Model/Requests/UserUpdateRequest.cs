@@ -28,6 +28,8 @@ namespace HelpDesk.Model.Requests
 
         public bool? IsActive { get; set; }
 
+        public bool ClearBirthDate { get; set; }
+
         public List<int>? RoleIds { get; set; }
     }
 }

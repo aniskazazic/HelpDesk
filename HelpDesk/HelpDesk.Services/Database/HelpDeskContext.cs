@@ -107,7 +107,7 @@ public partial class HelpDeskContext : DbContext
                 .HasColumnType("date");
 
             entity.Property(x => x.ProfilePicture)
-                .HasMaxLength(500);
+                .HasColumnType("nvarchar(max)");
 
             entity.Property(x => x.PhoneNumber)
                 .HasMaxLength(20);

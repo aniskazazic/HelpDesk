@@ -60,6 +60,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddOpenApi();
+TypeAdapterConfig.GlobalSettings.Default.IgnoreNullValues(true);
 builder.Services.AddMapster();
 
 var connectionString = builder.Configuration.GetConnectionString("HelpDeskConnection");

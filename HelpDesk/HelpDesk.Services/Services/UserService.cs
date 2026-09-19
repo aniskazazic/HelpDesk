@@ -162,6 +162,45 @@ namespace HelpDesk.Services.Services
             entity.IsActive = true;
         }
 
+        protected override async Task BeforeUpdate(User entity, UserUpdateRequest request)
+        {
+            if (!string.IsNullOrWhiteSpace(request.Email) &&
+                await Context.Users.AnyAsync(x =>
+                    x.Email == request.Email && x.Id != entity.Id))
+            {
+                throw new InvalidOperationException(
+                    $"Email '{request.Email}' je već u upotrebi.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Username) &&
+                await Context.Users.AnyAsync(x =>
+                    x.Username == request.Username && x.Id != entity.Id))
+            {
+                throw new InvalidOperationException(
+                    $"Korisničko ime '{request.Username}' je već u upotrebi.");
+            }
+
+            // Prazan string = "obriši vrijednost".
+            if (entity.ProfilePicture?.Length == 0)
+                entity.ProfilePicture = null;
+
+            if (entity.PhoneNumber?.Length == 0)
+                entity.PhoneNumber = null;
+
+            if (request.ClearBirthDate)
+                entity.BirthDate = null;
+
+            // Nova lozinka - novi salt i hash.
+            if (!string.IsNullOrWhiteSpace(request.Password))
+            {
+                entity.PasswordSalt = _cryptoService.GenerateSalt();
+
+                entity.PasswordHash = _cryptoService.GenerateHash(
+                    request.Password,
+                    entity.PasswordSalt);
+            }
+        }
+
         public override async Task<Users> CreateAsync(UserInsertRequest request)
         {
             var result =
