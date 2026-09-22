@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:helpdesk_core/helpdesk_core.dart';
+import 'package:helpdesk_desktop/screens/ticket_comments_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/ticket_badge.dart';
@@ -27,6 +28,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   bool _didChange = false;
+  bool _showComments = false;
 
   @override
   void initState() {
@@ -111,6 +113,15 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_showComments && _ticket != null) {
+      return TicketCommentsScreen(
+        ticketId: _ticket!.id,
+        ticketNumber: _ticket!.ticketNumber,
+        ticketTitle: _ticket!.title,
+        onClose: () => setState(() => _showComments = false),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -157,15 +168,45 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
 
     return SingleChildScrollView(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
+        constraints: const BoxConstraints(maxWidth: 1500),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildInfoCard(ticket),
-            const SizedBox(height: 16),
+            const SizedBox(height: 40),
             _buildAssignCard(ticket),
             const SizedBox(height: 16),
             _buildStatusCard(ticket),
+            const SizedBox(height: 16),
+            _card(
+              child: InkWell(
+                onTap: () => setState(() => _showComments = true),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.chat_bubble_outline,
+                      size: 18,
+                      color: AppColors.muted,
+                    ),
+                    const SizedBox(width: 12),
+                    const Text(
+                      'Komentari',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Otvori',
+                      style: TextStyle(color: AppColors.muted, fontSize: 13),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),

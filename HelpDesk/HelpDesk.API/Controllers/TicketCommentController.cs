@@ -42,7 +42,6 @@ namespace HelpDesk.API.Controllers
             return await _service.CreateAsync(request);
         }
 
-        // Lista komentara mora biti filtrirana na tiket koji pozivalac zaista smije vidjeti.
         [HttpGet]
         public override async Task<PagedResult<TicketComments>> Get([FromQuery] TicketCommentSearchObject? search = null)
         {
@@ -54,15 +53,12 @@ namespace HelpDesk.API.Controllers
             }
             else if (!IsPrivileged())
             {
-                // Bez TicketId filtera, obican korisnik ne smije vidjeti tudje komentare - prisili filter na svoje tikete
-                // nije direktno moguce (search nema CreatedById na tiketu), zato zahtijevamo TicketId.
                 throw new UnauthorizedAccessException("Morate navesti TicketId za pregled komentara.");
             }
 
             return await _service.GetAsync(search);
         }
 
-        // Pristup pojedinačnom komentaru - samo ako pripada tiketu koji korisnik smije vidjeti.
         [HttpGet("{id}")]
         public override async Task<TicketComments?> GetById(int id)
         {
@@ -91,6 +87,34 @@ namespace HelpDesk.API.Controllers
 
             if (ticket.CreatedById != _currentUser.UserId)
                 throw new UnauthorizedAccessException("Nemate pristup komentarima ovog tiketa.");
+        }
+
+        [HttpPut("{id}")]
+        public override async Task<TicketComments?> Update(int id, [FromBody] TicketCommentUpdateRequest request)
+        {
+            await EnsureCommentOwnerOrAdminAsync(id);
+            return await _service.UpdateAsync(id, request);
+        }
+
+        [HttpDelete("{id}")]
+        public override async Task<bool> Delete(int id)
+        {
+            await EnsureCommentOwnerOrAdminAsync(id);
+            return await base.Delete(id);
+        }
+
+        private async Task EnsureCommentOwnerOrAdminAsync(int commentId)
+        {
+            if (_currentUser.IsInRole("Admin"))
+                return;
+
+            var comment = await _service.GetByIdAsync(commentId);
+
+            if (comment == null)
+                throw new KeyNotFoundException("Komentar ne postoji.");
+
+            if (comment.UserId != _currentUser.UserId)
+                throw new UnauthorizedAccessException("Možete izmijeniti ili obrisati samo svoj komentar.");
         }
     }
 }
