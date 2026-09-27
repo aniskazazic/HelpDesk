@@ -4,6 +4,7 @@ import 'package:helpdesk_desktop/screens/ticket_comments_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/ticket_badge.dart';
+import 'ticket_attachments_screen.dart';
 
 class TicketDetailScreen extends StatefulWidget {
   final int ticketId;
@@ -29,6 +30,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   String? _errorMessage;
   bool _didChange = false;
   bool _showComments = false;
+  bool _showAttachments = false;
 
   @override
   void initState() {
@@ -121,7 +123,14 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         onClose: () => setState(() => _showComments = false),
       );
     }
-
+    if (_showAttachments && _ticket != null) {
+      return TicketAttachmentsScreen(
+        ticketId: _ticket!.id,
+        ticketNumber: _ticket!.ticketNumber,
+        ticketTitle: _ticket!.title,
+        onClose: () => setState(() => _showAttachments = false),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -173,7 +182,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildInfoCard(ticket),
-            const SizedBox(height: 40),
+            const SizedBox(height: 16),
             _buildAssignCard(ticket),
             const SizedBox(height: 16),
             _buildStatusCard(ticket),
@@ -191,6 +200,32 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                     const SizedBox(width: 12),
                     const Text(
                       'Komentari',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Otvori',
+                      style: TextStyle(color: AppColors.muted, fontSize: 13),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _card(
+              child: InkWell(
+                onTap: () => setState(() => _showAttachments = true),
+                child: Row(
+                  children: [
+                    Icon(Icons.attach_file, size: 18, color: AppColors.muted),
+                    const SizedBox(width: 12),
+                    const Text(
+                      'Prilozi',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 15,

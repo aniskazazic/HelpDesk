@@ -51,8 +51,13 @@ namespace HelpDesk.API.Controllers
         [HttpGet("{id:int}/download")]
         public async Task<IActionResult> Download(int id)
         {
-            var result = await _service.DownloadAsync(id);
+            var attachment = await _service.GetByIdAsync(id);
+            if (attachment == null)
+                return NotFound();
 
+            await EnsureTicketAccessAsync(attachment.TicketId);
+
+            var result = await _service.DownloadAsync(id);
             if (result == null)
                 return NotFound();
 
@@ -63,12 +68,14 @@ namespace HelpDesk.API.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var result = await _service.DeleteAsync(id);
-
-            if (!result)
+            var attachment = await _service.GetByIdAsync(id);
+            if (attachment == null)
                 return NotFound();
 
-            return NoContent();
+            await EnsureTicketAccessAsync(attachment.TicketId);
+
+            var result = await _service.DeleteAsync(id);
+            return result ? NoContent() : NotFound();
         }
 
 
