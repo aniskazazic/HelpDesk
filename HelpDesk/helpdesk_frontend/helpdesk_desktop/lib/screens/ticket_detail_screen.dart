@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:helpdesk_core/helpdesk_core.dart';
 import 'package:helpdesk_desktop/screens/ticket_comments_screen.dart';
+import 'package:helpdesk_desktop/screens/ticket_history_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/ticket_badge.dart';
@@ -31,6 +32,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   bool _didChange = false;
   bool _showComments = false;
   bool _showAttachments = false;
+  bool _showHistory = false;
 
   @override
   void initState() {
@@ -131,6 +133,15 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         onClose: () => setState(() => _showAttachments = false),
       );
     }
+
+    if (_showHistory && _ticket != null) {
+      return TicketHistoryScreen(
+        ticketId: _ticket!.id,
+        ticketNumber: _ticket!.ticketNumber,
+        ticketTitle: _ticket!.title,
+        onClose: () => setState(() => _showHistory = false),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -226,6 +237,32 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                     const SizedBox(width: 12),
                     const Text(
                       'Prilozi',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Otvori',
+                      style: TextStyle(color: AppColors.muted, fontSize: 13),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _card(
+              child: InkWell(
+                onTap: () => setState(() => _showHistory = true),
+                child: Row(
+                  children: [
+                    Icon(Icons.history, size: 18, color: AppColors.muted),
+                    const SizedBox(width: 12),
+                    const Text(
+                      'Historija',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 15,

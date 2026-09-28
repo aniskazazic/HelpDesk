@@ -127,6 +127,20 @@ namespace HelpDesk.Services.Services
             return query;
         }
 
+        public async override Task<Tickets> CreateAsync(TicketInsertRequest request)
+        {
+              var result = await base.CreateAsync(request);
+
+                await _historyService.AddAsync(
+                    result.Id,
+                    _currentUser.RequireUserId(),
+                    "Created",
+                    null,
+                    result.TicketNumber);
+
+                return result;
+        }
+
         public override async Task<Tickets?> GetByIdAsync(int id)
         {
             var entity = await Context.Tickets
@@ -265,18 +279,34 @@ namespace HelpDesk.Services.Services
                 }
             }
 
-            var oldAssignedTo =
-                ticket.AssignedToId;
+            var oldAssignedToId = ticket.AssignedToId;
 
-            ticket.AssignedToId =
-                request.AssignedToId;
-
-            ticket.UpdatedAt =
-                DateTime.UtcNow;
+            ticket.AssignedToId = request.AssignedToId;
+            ticket.UpdatedAt = DateTime.UtcNow;
 
             await Context.SaveChangesAsync();
 
+            if (oldAssignedToId != request.AssignedToId)
+            {
+                await _historyService.AddAsync(
+                    ticket.Id,
+                    _currentUser.RequireUserId(),
+                    "Assigned",
+                    await GetUserFullNameAsync(oldAssignedToId),
+                    await GetUserFullNameAsync(request.AssignedToId));
+            }
+
             return await GetByIdAsync(id);
+        }
+
+        private async Task<string?> GetUserFullNameAsync(int? userId)
+        {
+            if (!userId.HasValue) return null;
+
+            return await Context.Users
+                .Where(x => x.Id == userId.Value)
+                .Select(x => x.FirstName + " " + x.LastName)
+                .FirstOrDefaultAsync();
         }
 
         public async Task<Tickets?> ChangeStatusAsync(
@@ -329,6 +359,16 @@ namespace HelpDesk.Services.Services
             }
 
             await Context.SaveChangesAsync();
+
+            if (oldStatus != request.Status)
+            {
+                await _historyService.AddAsync(
+                    ticket.Id,
+                    _currentUser.RequireUserId(),
+                    "StatusChanged",
+                    oldStatus.ToString(),
+                    request.Status.ToString());
+            }
 
             return await GetByIdAsync(id);
         }

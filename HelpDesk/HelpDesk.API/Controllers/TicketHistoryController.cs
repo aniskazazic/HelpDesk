@@ -5,25 +5,43 @@ using HelpDesk.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace HelpDesk.API.Controllers
+[ApiController]
+[Route("[controller]")]
+[Authorize]
+public class TicketHistoryController : ControllerBase
 {
+    private readonly ITicketHistoryService _service;
+    private readonly ITicketService _ticketService;
+    private readonly ICurrentUserService _currentUser;
 
-    [ApiController]
-    [Route("[controller]")]
-    [Authorize]
-    public class TicketHistoryController : ControllerBase
+    public TicketHistoryController(
+        ITicketHistoryService service,
+        ITicketService ticketService,
+        ICurrentUserService currentUser)
     {
-        private readonly ITicketHistoryService _service;
+        _service = service;
+        _ticketService = ticketService;
+        _currentUser = currentUser;
+    }
 
-        public TicketHistoryController(ITicketHistoryService service)
-        {
-            _service = service;
-        }
+    [HttpGet("ticket/{ticketId:int}")]
+    public async Task<ActionResult<List<TicketHistory>>> GetByTicketId(int ticketId)
+    {
+        await EnsureTicketAccessAsync(ticketId);
+        return Ok(await _service.GetByTicketIdAsync(ticketId));
+    }
 
-        [HttpGet("ticket/{ticketId:int}")]
-        public async Task<ActionResult<List<TicketHistory>>> GetByTicketId(int ticketId)
-        {
-            return Ok(await _service.GetByTicketIdAsync(ticketId));
-        }
+    private async Task EnsureTicketAccessAsync(int ticketId)
+    {
+        if (_currentUser.IsInRole("Admin") || _currentUser.IsInRole("Agent"))
+            return;
+
+        var ticket = await _ticketService.GetByIdAsync(ticketId);
+
+        if (ticket == null)
+            throw new UnauthorizedAccessException("Tiket ne postoji.");
+
+        if (ticket.CreatedById != _currentUser.UserId)
+            throw new UnauthorizedAccessException("Nemate pristup historiji ovog tiketa.");
     }
 }
