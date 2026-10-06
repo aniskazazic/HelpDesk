@@ -1,4 +1,5 @@
 ﻿using HelpDesk.API.Controllers.BaseControllers;
+using HelpDesk.API.Security;
 using HelpDesk.Model.Models;
 using HelpDesk.Model.SearchObjects;
 using HelpDesk.Services.Interfaces;
@@ -33,15 +34,12 @@ public class TicketHistoryController : ControllerBase
 
     private async Task EnsureTicketAccessAsync(int ticketId)
     {
-        if (_currentUser.IsInRole("Admin") || _currentUser.IsInRole("Agent"))
-            return;
-
         var ticket = await _ticketService.GetByIdAsync(ticketId);
 
         if (ticket == null)
             throw new UnauthorizedAccessException("Tiket ne postoji.");
 
-        if (ticket.CreatedById != _currentUser.UserId)
-            throw new UnauthorizedAccessException("Nemate pristup historiji ovog tiketa.");
+        if (!_currentUser.CanAccess(ticket))
+            throw new UnauthorizedAccessException("Nemate pristup ovom tiketu.");
     }
 }

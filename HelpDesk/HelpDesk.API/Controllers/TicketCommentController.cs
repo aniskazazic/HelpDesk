@@ -1,4 +1,5 @@
 ﻿using HelpDesk.API.Controllers.BaseControllers;
+using HelpDesk.API.Security;
 using HelpDesk.Model;
 using HelpDesk.Model.Models;
 using HelpDesk.Model.Requests;
@@ -51,7 +52,7 @@ namespace HelpDesk.API.Controllers
             {
                 await EnsureTicketAccessAsync(search.TicketId.Value);
             }
-            else if (!IsPrivileged())
+            else if (!_currentUser.IsInRole("Admin"))
             {
                 throw new UnauthorizedAccessException("Morate navesti TicketId za pregled komentara.");
             }
@@ -72,21 +73,15 @@ namespace HelpDesk.API.Controllers
             return comment;
         }
 
-        private bool IsPrivileged()
-            => _currentUser.IsInRole("Admin") || _currentUser.IsInRole("Agent");
-
         private async Task EnsureTicketAccessAsync(int ticketId)
         {
-            if (IsPrivileged())
-                return;
-
             var ticket = await _ticketService.GetByIdAsync(ticketId);
 
             if (ticket == null)
                 throw new UnauthorizedAccessException("Tiket ne postoji.");
 
-            if (ticket.CreatedById != _currentUser.UserId)
-                throw new UnauthorizedAccessException("Nemate pristup komentarima ovog tiketa.");
+            if (!_currentUser.CanAccess(ticket))
+                throw new UnauthorizedAccessException("Nemate pristup ovom tiketu.");
         }
 
         [HttpPut("{id}")]

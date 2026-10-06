@@ -46,28 +46,29 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       _errorMessage = null;
     });
     try {
-      final results = await Future.wait([
-        _ticketProvider.getById(widget.ticketId),
-        _userProvider.get(
-          filter: {'pageSize': 200, 'isUserRoleIncluded': true},
-        ),
-      ]);
-      final ticket = results[0] as Ticket;
-      final usersResult = results[1] as PagedResult<User>;
+      final ticket = await _ticketProvider.getById(widget.ticketId);
 
-      if (!mounted) return;
-      setState(() {
-        _ticket = ticket;
-        _assignableUsers = usersResult.items
+      var assignable = <User>[];
+      if (AuthProvider.isAdmin) {
+        final usersResult = await _userProvider.get(
+          filter: {'pageSize': 200, 'isUserRoleIncluded': true},
+        );
+        assignable = usersResult.items
             .where(
               (u) =>
                   u.isActive &&
                   (u.roles.contains('Agent') || u.roles.contains('Admin')),
             )
             .toList();
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _ticket = ticket;
+        _assignableUsers = assignable;
       });
     } on ApiClientException catch (e) {
-      setState(() => _errorMessage = e.message);
+      if (mounted) setState(() => _errorMessage = e.message);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -366,6 +367,21 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   }
 
   Widget _buildAssignCard(Ticket ticket) {
+    if (!AuthProvider.isAdmin) {
+      return _card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Dodjela',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            const SizedBox(height: 12),
+            Text('Dodijeljen: ${ticket.assignedToName ?? "Niko"}'),
+          ],
+        ),
+      );
+    }
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

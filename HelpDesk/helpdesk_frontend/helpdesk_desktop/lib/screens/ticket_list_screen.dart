@@ -112,14 +112,15 @@ class _TicketListScreenState extends State<TicketListScreen> {
             _applyFilters();
           },
         ),
-        FilterChip(
-          label: const Text('Samo nedodijeljeni'),
-          selected: _unassignedOnly,
-          onSelected: (v) {
-            setState(() => _unassignedOnly = v);
-            _applyFilters();
-          },
-        ),
+        if (AuthProvider.isAdmin)
+          FilterChip(
+            label: const Text('Samo nedodijeljeni'),
+            selected: _unassignedOnly,
+            onSelected: (v) {
+              setState(() => _unassignedOnly = v);
+              _applyFilters();
+            },
+          ),
       ],
     );
   }

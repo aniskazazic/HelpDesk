@@ -23,8 +23,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // Agent
   int _myActiveCount = 0;
+  int _myResolvedCount = 0;
 
-  // Admin + Agent
+  // Admin
   int _unassignedCount = 0;
 
   // Svi
@@ -91,7 +92,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
           'pageSize': 1,
         },
       ),
-      _provider.get(filter: {'unassignedOnly': true, 'pageSize': 1}),
+      _provider.get(
+        filter: {
+          'assignedToId': myId,
+          'status': TicketStatus.resolved.value,
+          'pageSize': 1,
+        },
+      ),
     ]);
     final recent = await _provider.get(
       filter: {'assignedToId': myId, 'pageSize': 5, 'sortBy': 'CreatedAt desc'},
@@ -101,7 +108,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() {
       _myActiveCount =
           (results[0].totalCount ?? 0) + (results[1].totalCount ?? 0);
-      _unassignedCount = results[2].totalCount ?? 0;
+      _myResolvedCount = results[2].totalCount ?? 0;
       _recent = recent.items;
     });
   }
@@ -240,10 +247,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           color: const Color(0xFF3B6FD6),
         ),
         _StatCard(
-          icon: Icons.person_off_outlined,
-          label: 'Nedodijeljeni tiketi',
-          count: _unassignedCount,
-          color: const Color(0xFFD64545),
+          icon: Icons.check_circle_outline,
+          label: 'Moji riješeni tiketi',
+          count: _myResolvedCount,
+          color: statusColor(TicketStatus.resolved),
         ),
       ],
     );

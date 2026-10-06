@@ -1,4 +1,5 @@
 ﻿using HelpDesk.API.Controllers.BaseControllers;
+using HelpDesk.API.Security;
 using HelpDesk.Model;
 using HelpDesk.Model.Constants;
 using HelpDesk.Model.Models;
@@ -32,17 +33,23 @@ public class TicketController
     }
 
     [HttpGet]
-    public override async Task<PagedResult<Tickets>> Get(
-        [FromQuery] TicketSearchObject? search = null)
+    public override async Task<PagedResult<Tickets>> Get([FromQuery] TicketSearchObject? search = null)
     {
         search ??= new TicketSearchObject();
 
-        if (!_currentUser.IsInRole(RoleNames.Admin) &&
-            !_currentUser.IsInRole(RoleNames.Agent))
-        {
-            search.CreatedById =
-                _currentUser.RequireUserId();
-        }
+    if (_currentUser.IsInRole(RoleNames.Admin))
+    {
+        // Admin vidi sve tikete
+    }
+    else if (_currentUser.IsInRole(RoleNames.Agent))
+    {
+        search.AssignedToId = _currentUser.RequireUserId();
+        search.UnassignedOnly = false;
+    }
+    else
+    {
+        search.CreatedById = _currentUser.RequireUserId();
+    }
 
         return await _service.GetAsync(search);
     }
@@ -50,22 +57,13 @@ public class TicketController
     [HttpGet("{id:int}")]
     public override async Task<Tickets?> GetById(int id)
     {
-        var ticket =
-            await _service.GetByIdAsync(id);
+        var ticket = await _service.GetByIdAsync(id);
 
         if (ticket == null)
             return null;
 
-        var isPrivileged =
-            _currentUser.IsInRole(RoleNames.Admin) ||
-            _currentUser.IsInRole(RoleNames.Agent);
-
-        if (!isPrivileged &&
-            ticket.CreatedById != _currentUser.UserId)
-        {
-            throw new UnauthorizedAccessException(
-                "Nemate pristup ovom tiketu.");
-        }
+        if (!_currentUser.CanAccess(ticket))
+            throw new UnauthorizedAccessException("Nemate pristup ovom tiketu.");
 
         return ticket;
     }
@@ -78,36 +76,32 @@ public class TicketController
     }
 
     [HttpPut("{id:int}/assign")]
-    [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Agent)]
+    [Authorize(Roles = RoleNames.Admin)]
     public async Task<ActionResult<Tickets>> Assign(
-        int id,
-        [FromBody] TicketAssignRequest request)
+        int id, [FromBody] TicketAssignRequest request)
     {
-        var result =
-            await _ticketService.AssignAsync(
-                id,
-                request);
-
-        if (result == null)
-            return NotFound();
-
+        var result = await _ticketService.AssignAsync(id, request);
+        if (result == null) return NotFound();
         return Ok(result);
     }
 
     [HttpPut("{id:int}/status")]
     [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Agent)]
     public async Task<ActionResult<Tickets>> ChangeStatus(
-        int id,
-        [FromBody] TicketStatusChangeRequest request)
+        int id, [FromBody] TicketStatusChangeRequest request)
     {
-        var result =
-            await _ticketService.ChangeStatusAsync(
-                id,
-                request);
+        var ticket = await _ticketService.GetByIdAsync(id);
+        if (ticket == null) return NotFound();
 
-        if (result == null)
-            return NotFound();
+        if (!_currentUser.IsInRole(RoleNames.Admin) &&
+            ticket.AssignedToId != _currentUser.UserId)
+        {
+            throw new UnauthorizedAccessException(
+                "Status možete mijenjati samo na tiketima dodijeljenim vama.");
+        }
 
+        var result = await _ticketService.ChangeStatusAsync(id, request);
+        if (result == null) return NotFound();
         return Ok(result);
     }
 
@@ -119,5 +113,20 @@ public class TicketController
             await _ticketService.GetStatisticsAsync();
 
         return Ok(result);
+    }
+
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = RoleNames.Admin)]
+    public override async Task<Tickets?> Update(
+        int id, [FromBody] TicketUpdateRequest request)
+    {
+        return await _service.UpdateAsync(id, request);
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = RoleNames.Admin)]
+    public override async Task<bool> Delete(int id)
+    {
+        return await _service.DeleteAsync(id);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using HelpDesk.API.Controllers.BaseControllers;
+using HelpDesk.API.Security;
 using HelpDesk.Model.Models;
 using HelpDesk.Model.Requests;
 using HelpDesk.Model.SearchObjects;
@@ -86,21 +87,15 @@ namespace HelpDesk.API.Controllers
             return Ok(await _service.GetByTicketIdAsync(ticketId));
         }
 
-        private bool IsPrivileged()
-            => _currentUser.IsInRole("Admin") || _currentUser.IsInRole("Agent");
-
         private async Task EnsureTicketAccessAsync(int ticketId)
         {
-            if (IsPrivileged())
-                return;
-
             var ticket = await _ticketService.GetByIdAsync(ticketId);
 
             if (ticket == null)
                 throw new UnauthorizedAccessException("Tiket ne postoji.");
 
-            if (ticket.CreatedById != _currentUser.UserId)
-                throw new UnauthorizedAccessException("Nemate pristup prilozima ovog tiketa.");
+            if (!_currentUser.CanAccess(ticket))
+                throw new UnauthorizedAccessException("Nemate pristup ovom tiketu.");
         }
     }
 }
