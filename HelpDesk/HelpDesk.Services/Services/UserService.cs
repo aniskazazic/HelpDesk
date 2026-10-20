@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using HelpDesk.Common.Services.CryptoService;
+using HelpDesk.Model.Exceptions;
 using HelpDesk.Model.Models;
 using HelpDesk.Model.Requests;
 using HelpDesk.Model.SearchObjects;
@@ -140,14 +141,14 @@ namespace HelpDesk.Services.Services
             if (await Context.Users.AnyAsync(
                     x => x.Email == request.Email))
             {
-                throw new InvalidOperationException(
+                throw new UserException(
                     $"Email '{request.Email}' je već u upotrebi.");
             }
 
             if (await Context.Users.AnyAsync(
                     x => x.Username == request.Username))
             {
-                throw new InvalidOperationException(
+                throw new UserException(
                     $"Korisničko ime '{request.Username}' je već u upotrebi.");
             }
 
@@ -168,7 +169,7 @@ namespace HelpDesk.Services.Services
                 await Context.Users.AnyAsync(x =>
                     x.Email == request.Email && x.Id != entity.Id))
             {
-                throw new InvalidOperationException(
+                throw new UserException(
                     $"Email '{request.Email}' je već u upotrebi.");
             }
 
@@ -176,7 +177,7 @@ namespace HelpDesk.Services.Services
                 await Context.Users.AnyAsync(x =>
                     x.Username == request.Username && x.Id != entity.Id))
             {
-                throw new InvalidOperationException(
+                throw new UserException(
                     $"Korisničko ime '{request.Username}' je već u upotrebi.");
             }
 
@@ -364,7 +365,7 @@ namespace HelpDesk.Services.Services
                     user.PasswordSalt,
                     request.Password))
             {
-                throw new InvalidOperationException(
+                throw new UserException(
                     "Pogrešna trenutna lozinka.");
             }
 

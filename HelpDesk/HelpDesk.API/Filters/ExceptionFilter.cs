@@ -44,6 +44,12 @@ namespace HelpDesk.API.Filters
                 context.HttpContext.Response.StatusCode = (int)HttpStatusCode.Forbidden;
                 _logger.LogWarning("Forbidden: {Message}", uae.Message);
             }
+            else if (context.Exception is KeyNotFoundException knf)
+            {
+                context.ModelState.AddModelError("userError", knf.Message);
+                context.HttpContext.Response.StatusCode = (int)HttpStatusCode.NotFound;
+                _logger.LogWarning("Not found: {Message}", knf.Message);
+            }
             else
             {
                 //context.ModelState.AddModelError("serverError", context.Exception.Message);
@@ -51,6 +57,7 @@ namespace HelpDesk.API.Filters
                 context.HttpContext.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
                 _logger.LogError(context.Exception, "Unhandled exception.");
             }
+            
 
             var list = context.ModelState
                 .Where(c => c.Value is { Errors.Count: > 0 })

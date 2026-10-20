@@ -91,6 +91,11 @@ builder.Services.AddAuthentication(options => // dodavanje authentfikacije i aut
 });
 builder.Services.AddAuthorization();
 
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<ExceptionFilter>();
+});
+
 builder.Services.AddSwaggerGen(
     options =>
     {

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:jwt_decoder/jwt_decoder.dart';
 import '../exceptions/api_exception.dart';
 import '../services/api_config.dart';
+import '../requests/register_request.dart';
 
 class AuthProvider extends ChangeNotifier {
   static String? _accessToken;
@@ -57,6 +58,21 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> register(RegisterRequest request) async {
+    final response = await http.post(
+      Uri.parse("${ApiConfig.baseUrl}/Access/Register"),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode(request.toJson()),
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) return;
+
+    final parsed = ApiErrorParser.messageFromBody(response.body);
+    throw ApiClientException(
+      parsed ?? 'Registracija nije uspjela, molimo pokušajte kasnije.',
+    );
+  }
+
   Future<bool> renewSession() async {
     if (_refreshToken == null) return false;
 
@@ -91,12 +107,16 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _validateLoginResponse(http.Response response) {
-    if (response.statusCode < 299) return;
+    debugPrint('LOGIN ${response.statusCode}: ${response.body}'); // PRIVREMENO
+
+    if (response.statusCode >= 200 && response.statusCode < 300) return;
+
+    final parsed = ApiErrorParser.messageFromBody(response.body);
+    if (parsed != null) throw ApiClientException(parsed);
 
     if (response.statusCode == 400 || response.statusCode == 401) {
       throw ApiClientException('Pogrešno korisničko ime ili lozinka.');
     }
-    final parsed = ApiErrorParser.messageFromBody(response.body);
-    throw ApiClientException(parsed ?? 'Nešto se desilo, molimo pokušajte kasnije.');
+    throw ApiClientException('Nešto se desilo, molimo pokušajte kasnije.');
   }
 }
