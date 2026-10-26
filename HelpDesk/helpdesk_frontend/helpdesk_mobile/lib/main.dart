@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:helpdesk_core/helpdesk_core.dart';
+import 'package:helpdesk_mobile/layout/app_shell.dart';
 import 'providers/session_manager.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
@@ -33,7 +34,7 @@ class MyApp extends StatelessWidget {
       initialRoute: '/login',
       routes: {
         '/login': (_) => const LoginScreen(),
-        '/home': (_) => const HomeScreen(),
+        '/home': (_) => const AppShell(),
         '/register': (_) => const RegisterScreen(),
       },
     );
