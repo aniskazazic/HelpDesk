@@ -3,6 +3,7 @@ import 'package:helpdesk_core/helpdesk_core.dart';
 import '../screens/profile_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/placeholder_screen.dart';
+import '../screens/ticket_list_screen.dart';
 
 class _TabItem {
   final String label;
@@ -63,11 +64,7 @@ class _AppShellState extends State<AppShell> {
           label: 'Tiketi',
           icon: Icons.confirmation_number_outlined,
           selectedIcon: Icons.confirmation_number,
-          screen: PlaceholderScreen(
-            title: 'Tiketi',
-            icon: Icons.confirmation_number_outlined,
-            description: 'Lista svih tiketa stiže u sljedećem koraku.',
-          ),
+          screen: TicketListScreen(title: 'Tiketi'),
         ),
         newTicket,
         _TabItem(
@@ -90,11 +87,7 @@ class _AppShellState extends State<AppShell> {
           label: 'Dodijeljeni',
           icon: Icons.assignment_ind_outlined,
           selectedIcon: Icons.assignment_ind,
-          screen: PlaceholderScreen(
-            title: 'Dodijeljeni tiketi',
-            icon: Icons.assignment_ind_outlined,
-            description: 'Lista dodijeljenih tiketa stiže u sljedećem koraku.',
-          ),
+          screen: TicketListScreen(title: 'Dodijeljeni tiketi'),
         ),
         newTicket,
         profile,
@@ -106,11 +99,7 @@ class _AppShellState extends State<AppShell> {
         label: 'Moji tiketi',
         icon: Icons.confirmation_number_outlined,
         selectedIcon: Icons.confirmation_number,
-        screen: PlaceholderScreen(
-          title: 'Moji tiketi',
-          icon: Icons.confirmation_number_outlined,
-          description: 'Lista vaših tiketa stiže u sljedećem koraku.',
-        ),
+        screen: TicketListScreen(title: 'Moji tiketi'),
       ),
       newTicket,
       profile,
