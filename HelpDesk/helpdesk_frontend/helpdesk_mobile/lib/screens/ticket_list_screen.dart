@@ -10,10 +10,10 @@ class TicketListScreen extends StatefulWidget {
   const TicketListScreen({super.key, this.title = 'Tiketi'});
 
   @override
-  State<TicketListScreen> createState() => _TicketListScreenState();
+  State<TicketListScreen> createState() => TicketListScreenState();
 }
 
-class _TicketListScreenState extends State<TicketListScreen> {
+class TicketListScreenState extends State<TicketListScreen> {
   static final _dateFormat = DateFormat('dd.MM.yyyy');
 
   final _provider = TicketProvider();
@@ -24,6 +24,8 @@ class _TicketListScreenState extends State<TicketListScreen> {
   bool _unassignedOnly = false;
 
   bool get _hasSheetFilters => _priorityFilter != null || _unassignedOnly;
+
+  void refresh() => _listKey.currentState?.refresh();
 
   Future<PagedResult<Ticket>> _fetch(int page, int pageSize) {
     final filter = <String, dynamic>{'page': page, 'pageSize': pageSize};

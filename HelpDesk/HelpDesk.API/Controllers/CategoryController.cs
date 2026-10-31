@@ -1,4 +1,5 @@
 ﻿using HelpDesk.API.Controllers.BaseControllers;
+using HelpDesk.Model;
 using HelpDesk.Model.Constants;
 using HelpDesk.Model.Models;
 using HelpDesk.Model.Requests;
@@ -11,7 +12,7 @@ namespace HelpDesk.API.Controllers
 {
     [ApiController]
     [Route("[controller]")]
-    [Authorize(Roles = RoleNames.Admin)]
+    [Authorize]
     public class CategoryController
         : BaseCRUDController<
             Categories,
@@ -23,5 +24,6 @@ namespace HelpDesk.API.Controllers
             : base(service)
         {
         }
+       
     }
 }

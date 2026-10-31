@@ -4,6 +4,7 @@ using HelpDesk.Model.Requests;
 using HelpDesk.Model.SearchObjects;
 using HelpDesk.Services.Database;
 using HelpDesk.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
     {
         [ApiController]
         [Route("[controller]")]
+        [Authorize]
         public class RoleController
             : BaseCRUDController<
                 Roles,

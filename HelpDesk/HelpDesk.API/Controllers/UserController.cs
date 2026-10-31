@@ -11,6 +11,7 @@ namespace HelpDesk.API.Controllers;
 
 [ApiController]
 [Route("[controller]")]
+[Authorize]
 public class UserController
     : BaseCRUDController<
         Users,

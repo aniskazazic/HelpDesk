@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:helpdesk_core/helpdesk_core.dart';
 import '../screens/profile_screen.dart';
-import '../theme/app_theme.dart';
-import '../widgets/placeholder_screen.dart';
+import '../screens/new_ticket_screen.dart';
 import '../screens/ticket_list_screen.dart';
+import '../widgets/placeholder_screen.dart';
 
 class _TabItem {
   final String label;
@@ -27,19 +27,22 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  final _ticketListKey = GlobalKey<TicketListScreenState>();
   late final List<_TabItem> _tabs = _buildTabs();
+  late final int _ticketsTabIndex = AuthProvider.isAdmin ? 1 : 0;
   int _index = 0;
 
+  void _onTicketCreated() {
+    setState(() => _index = _ticketsTabIndex);
+    _ticketListKey.currentState?.refresh();
+  }
+
   List<_TabItem> _buildTabs() {
-    const newTicket = _TabItem(
+    final newTicket = _TabItem(
       label: 'Novi tiket',
       icon: Icons.add_circle_outline,
       selectedIcon: Icons.add_circle,
-      screen: PlaceholderScreen(
-        title: 'Novi tiket',
-        icon: Icons.add_circle_outline,
-        description: 'Kreiranje tiketa stiže u sljedećem koraku.',
-      ),
+      screen: NewTicketScreen(onCreated: _onTicketCreated),
     );
     const profile = _TabItem(
       label: 'Profil',
@@ -49,8 +52,8 @@ class _AppShellState extends State<AppShell> {
     );
 
     if (AuthProvider.isAdmin) {
-      return const [
-        _TabItem(
+      return [
+        const _TabItem(
           label: 'Dashboard',
           icon: Icons.dashboard_outlined,
           selectedIcon: Icons.dashboard,
@@ -64,10 +67,10 @@ class _AppShellState extends State<AppShell> {
           label: 'Tiketi',
           icon: Icons.confirmation_number_outlined,
           selectedIcon: Icons.confirmation_number,
-          screen: TicketListScreen(title: 'Tiketi'),
+          screen: TicketListScreen(key: _ticketListKey, title: 'Tiketi'),
         ),
         newTicket,
-        _TabItem(
+        const _TabItem(
           label: 'Korisnici',
           icon: Icons.group_outlined,
           selectedIcon: Icons.group,
@@ -82,24 +85,27 @@ class _AppShellState extends State<AppShell> {
     }
 
     if (AuthProvider.isAgent) {
-      return const [
+      return [
         _TabItem(
           label: 'Dodijeljeni',
           icon: Icons.assignment_ind_outlined,
           selectedIcon: Icons.assignment_ind,
-          screen: TicketListScreen(title: 'Dodijeljeni tiketi'),
+          screen: TicketListScreen(
+            key: _ticketListKey,
+            title: 'Dodijeljeni tiketi',
+          ),
         ),
         newTicket,
         profile,
       ];
     }
 
-    return const [
+    return [
       _TabItem(
         label: 'Moji tiketi',
         icon: Icons.confirmation_number_outlined,
         selectedIcon: Icons.confirmation_number,
-        screen: TicketListScreen(title: 'Moji tiketi'),
+        screen: TicketListScreen(key: _ticketListKey, title: 'Moji tiketi'),
       ),
       newTicket,
       profile,
@@ -115,7 +121,7 @@ class _AppShellState extends State<AppShell> {
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
+          border: Border(top: BorderSide(color: Color(0xFFE3E6EB))),
         ),
         child: NavigationBar(
           selectedIndex: _index,

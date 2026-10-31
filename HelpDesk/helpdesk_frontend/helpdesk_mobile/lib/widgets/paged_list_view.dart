@@ -27,7 +27,7 @@ class PagedListViewState<T> extends State<PagedListView<T>> {
   final _scrollCtrl = ScrollController();
   final List<T> _items = [];
   int _page = 1;
-  int? _totalCount = 0;
+  int _totalCount = 0;
   bool _isLoading = true;
   bool _isLoadingMore = false;
   String? _errorMessage;
@@ -86,7 +86,7 @@ class PagedListViewState<T> extends State<PagedListView<T>> {
         _items
           ..clear()
           ..addAll(result.items);
-        _totalCount = result.totalCount;
+        _totalCount = result.totalCount ?? result.items.length;
         _page = 1;
       });
     } catch (e) {
@@ -119,7 +119,9 @@ class PagedListViewState<T> extends State<PagedListView<T>> {
         _items.addAll(result.items);
         _page++;
         // Zaštita od beskonačne petlje ako server vrati praznu stranu.
-        _totalCount = result.items.isEmpty ? _items.length : result.totalCount;
+        _totalCount = result.items.isEmpty
+            ? _items.length
+            : (result.totalCount ?? _items.length);
       });
     } catch (e) {
       if (mounted && gen == _generation) {

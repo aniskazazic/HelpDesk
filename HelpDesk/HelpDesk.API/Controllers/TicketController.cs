@@ -13,6 +13,7 @@ namespace HelpDesk.API.Controllers;
 
 [ApiController]
 [Route("[controller]")]
+[Authorize]
 public class TicketController
     : BaseCRUDController<
         Tickets,
