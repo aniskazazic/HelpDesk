@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/paged_list_view.dart';
 import '../../widgets/ticket_badge.dart';
+import 'ticket_detail_screen.dart';
 
 class TicketListScreen extends StatefulWidget {
   final String title;
@@ -36,6 +37,16 @@ class TicketListScreenState extends State<TicketListScreen> {
   }
 
   void _applyFilters() => _listKey.currentState?.refresh();
+
+  Future<void> _openDetail(Ticket ticket) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TicketDetailScreen(ticketId: ticket.id),
+      ),
+    );
+    if (changed == true) _listKey.currentState?.refresh();
+  }
 
   Future<void> _openFilters() async {
     var priority = _priorityFilter;
@@ -216,18 +227,7 @@ class TicketListScreenState extends State<TicketListScreen> {
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          // Detalji tiketa stižu u koraku 5.
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Detalji tiketa ${ticket.ticketNumber} stižu uskoro.',
-                ),
-              ),
-            );
-        },
+        onTap: () => _openDetail(ticket),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
