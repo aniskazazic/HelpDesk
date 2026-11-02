@@ -5,14 +5,9 @@ import 'package:helpdesk_desktop/screens/ticket_list_screen.dart';
 import 'package:helpdesk_desktop/screens/category_list_screen.dart';
 import 'package:helpdesk_desktop/screens/user_list_screen.dart';
 import 'package:helpdesk_desktop/screens/statistics_screen.dart';
+import 'package:helpdesk_desktop/screens/profile_screen.dart';
 import '../layout/app_shell.dart';
-/*
-import 'dashboard/dashboard_screen.dart';
-import 'tickets/ticket_list_screen.dart';
-import 'categories/category_list_screen.dart';
-import 'users/user_list_screen.dart';
-import 'statistics/statistics_screen.dart';
-*/
+import '../providers/session_manager.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -59,11 +54,22 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
+      NavSection(
+        title: 'Račun',
+        entries: [
+          NavEntry(
+            icon: Icons.person_outline,
+            label: 'Moj profil',
+            page: const ProfileScreen(),
+          ),
+        ],
+      ),
     ];
 
     return AppShell(
       sections: sections,
       onLogout: () {
+        SessionManager().stopSession();
         AuthProvider().logout();
         Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
       },
