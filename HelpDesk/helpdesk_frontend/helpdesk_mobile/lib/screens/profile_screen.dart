@@ -9,7 +9,9 @@ import '../widgets/app_snackbar.dart';
 import '../widgets/user_avatar.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final VoidCallback? onProfileSaved;
+
+  const ProfileScreen({super.key, this.onProfileSaved});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -89,7 +91,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       MaterialPageRoute(builder: (_) => EditProfileScreen(user: _user!)),
     );
-    if (updated != null && mounted) setState(() => _user = updated);
+    if (updated != null && mounted) {
+      setState(() => _user = updated);
+      widget.onProfileSaved?.call();
+    }
   }
 
   void _openChangePassword() {
@@ -235,13 +240,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       decoration: _cardDecoration,
       child: Column(
         children: [
-          _detailRow(Icons.mail_outline, 'Email', user.email),
-          _detailRow(Icons.phone_outlined, 'Telefon', user.phoneNumber ?? '-'),
-          _detailRow(
-            Icons.cake_outlined,
-            'Datum rođenja',
-            user.birthDate == null ? '-' : _dateFormat.format(user.birthDate!),
-          ),
           _detailRow(
             Icons.event_available_outlined,
             'Član od',

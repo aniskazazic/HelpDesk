@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:helpdesk_core/helpdesk_core.dart';
 import '../theme/app_theme.dart';
+import '../widgets/user_avatar.dart';
 
 class NavEntry {
   final IconData icon;
@@ -22,21 +23,38 @@ class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.sections, required this.onLogout});
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  State<AppShell> createState() => AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
+  User? _currentUser;
 
   List<NavEntry> get _flatEntries =>
       widget.sections.expand((s) => s.entries).toList();
 
+  void updateProfile(User user, {bool returnToDashboard = false}) {
+    setState(() {
+      _currentUser = user;
+      if (returnToDashboard) {
+        final dashboardIndex = _flatEntries.indexWhere(
+          (entry) => entry.label == 'Dashboard',
+        );
+        if (dashboardIndex >= 0) _selectedIndex = dashboardIndex;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final entries = _flatEntries;
+    final firstName =
+        _currentUser?.firstName ?? AuthProvider.currentUserFirstName ?? '';
+    final lastName =
+        _currentUser?.lastName ?? AuthProvider.currentUserLastName ?? '';
     final initials =
-        (AuthProvider.currentUserFirstName?.substring(0, 1) ?? '?') +
-        (AuthProvider.currentUserLastName?.substring(0, 1) ?? '');
+        (firstName.isEmpty ? '?' : firstName.substring(0, 1)) +
+        (lastName.isEmpty ? '' : lastName.substring(0, 1));
 
     return Scaffold(
       body: Row(
@@ -100,25 +118,32 @@ class _AppShellState extends State<AppShell> {
                   ),
                   child: Row(
                     children: [
-                      CircleAvatar(
-                        backgroundColor: AppColors.amber,
-                        radius: 16,
-                        child: Text(
-                          initials.toUpperCase(),
-                          style: const TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
+                      _currentUser?.profilePicture != null &&
+                              _currentUser!.profilePicture!.isNotEmpty
+                          ? UserAvatar(
+                              base64Picture: _currentUser!.profilePicture,
+                              name: '$firstName $lastName',
+                              radius: 16,
+                            )
+                          : CircleAvatar(
+                              backgroundColor: AppColors.amber,
+                              radius: 16,
+                              child: Text(
+                                initials.toUpperCase(),
+                                style: const TextStyle(
+                                  color: AppColors.ink,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${AuthProvider.currentUserFirstName ?? ''} ${AuthProvider.currentUserLastName ?? ''}',
+                              '$firstName $lastName',
                               style: const TextStyle(
                                 color: AppColors.white,
                                 fontSize: 13,
@@ -127,7 +152,9 @@ class _AppShellState extends State<AppShell> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              AuthProvider.currentUserRoles.join(', '),
+                              (_currentUser?.roles ??
+                                      AuthProvider.currentUserRoles)
+                                  .join(', '),
                               style: TextStyle(
                                 color: Colors.white.withOpacity(0.5),
                                 fontSize: 11,

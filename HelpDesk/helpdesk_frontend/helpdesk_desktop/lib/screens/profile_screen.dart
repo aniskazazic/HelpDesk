@@ -7,7 +7,10 @@ import '../widgets/app_snackbar.dart';
 import '../widgets/user_avatar.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final ValueChanged<User>? onUserLoaded;
+  final ValueChanged<User>? onProfileSaved;
+
+  const ProfileScreen({super.key, this.onUserLoaded, this.onProfileSaved});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -43,6 +46,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   bool _isChangingPassword = false;
   String? _passwordError;
+  bool _obscureCurrentPassword = true;
+  bool _obscureNewPassword = true;
+  bool _obscureConfirmPassword = true;
 
   @override
   void initState() {
@@ -78,7 +84,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
     try {
       final user = await _provider.getMe();
-      if (mounted) _fillFrom(user);
+      if (mounted) {
+        _fillFrom(user);
+        widget.onUserLoaded?.call(user);
+      }
     } catch (e) {
       if (mounted) setState(() => _loadError = _messageFor(e));
     } finally {
@@ -189,6 +198,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       _fillFrom(fresh);
       AppSnackBar.showSuccess(context, 'Profil je ažuriran.');
+      widget.onProfileSaved?.call(fresh);
     } catch (e) {
       if (mounted) setState(() => _profileError = _messageFor(e));
     } finally {
@@ -209,7 +219,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         UserPasswordChangeRequest(
           password: _currentPwCtrl.text,
           newPassword: _newPwCtrl.text,
-          newPasswordConfirmation: _confirmPwCtrl.text,
+          confirmNewPassword: _confirmPwCtrl.text,
         ),
       );
       if (!mounted) return;
@@ -263,9 +273,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Expanded(
             child: SingleChildScrollView(
               child: Align(
-                alignment: Alignment.topLeft,
+                alignment: Alignment.topCenter,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
+                  constraints: const BoxConstraints(maxWidth: 1000),
                   child: Column(
                     children: [
                       _buildProfileCard(),
@@ -541,15 +551,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
             const SizedBox(height: 16),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
+            SizedBox(
+              width: double.infinity,
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextFormField(
                     controller: _currentPwCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Trenutna lozinka',
+                    obscureText: _obscureCurrentPassword,
+                    decoration: _passwordDecoration(
+                      'Trenutna lozinka',
+                      _obscureCurrentPassword,
+                      () => setState(
+                        () =>
+                            _obscureCurrentPassword = !_obscureCurrentPassword,
+                      ),
                     ),
                     validator: (v) =>
                         (v == null || v.isEmpty) ? 'Obavezno' : null,
@@ -557,9 +573,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _newPwCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Nova lozinka',
+                    obscureText: _obscureNewPassword,
+                    decoration: _passwordDecoration(
+                      'Nova lozinka',
+                      _obscureNewPassword,
+                      () => setState(
+                        () => _obscureNewPassword = !_obscureNewPassword,
+                      ),
                     ),
                     validator: (v) => (v == null || v.length < 6)
                         ? 'Minimum 6 karaktera'
@@ -568,9 +588,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _confirmPwCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Potvrda nove lozinke',
+                    obscureText: _obscureConfirmPassword,
+                    decoration: _passwordDecoration(
+                      'Potvrda nove lozinke',
+                      _obscureConfirmPassword,
+                      () => setState(
+                        () =>
+                            _obscureConfirmPassword = !_obscureConfirmPassword,
+                      ),
                     ),
                     validator: (v) =>
                         v != _newPwCtrl.text ? 'Lozinke se ne poklapaju' : null,
@@ -586,19 +611,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
             const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _isChangingPassword ? null : _changePassword,
-              child: _isChangingPassword
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Promijeni lozinku'),
+            Align(
+              alignment: Alignment.centerRight,
+              child: ElevatedButton(
+                onPressed: _isChangingPassword ? null : _changePassword,
+                child: _isChangingPassword
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Promijeni lozinku'),
+              ),
             ),
           ],
         ),
       ),
     );
   }
+
+  InputDecoration _passwordDecoration(
+    String label,
+    bool obscure,
+    VoidCallback onToggle,
+  ) => InputDecoration(
+    labelText: label,
+    suffixIcon: IconButton(
+      tooltip: obscure ? 'Prikaži lozinku' : 'Sakrij lozinku',
+      onPressed: onToggle,
+      icon: Icon(
+        obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+      ),
+    ),
+  );
 }

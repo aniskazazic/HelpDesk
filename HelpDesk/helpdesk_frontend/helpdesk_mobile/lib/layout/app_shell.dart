@@ -37,6 +37,11 @@ class _AppShellState extends State<AppShell> {
     _ticketListKey.currentState?.refresh();
   }
 
+  void _returnToDashboard() {
+    final dashboardIndex = _tabs.indexWhere((tab) => tab.label == 'Dashboard');
+    if (dashboardIndex >= 0) setState(() => _index = dashboardIndex);
+  }
+
   List<_TabItem> _buildTabs() {
     final newTicket = _TabItem(
       label: 'Novi tiket',
@@ -44,11 +49,11 @@ class _AppShellState extends State<AppShell> {
       selectedIcon: Icons.add_circle,
       screen: NewTicketScreen(onCreated: _onTicketCreated),
     );
-    const profile = _TabItem(
+    final profile = _TabItem(
       label: 'Profil',
       icon: Icons.person_outline,
       selectedIcon: Icons.person,
-      screen: ProfileScreen(),
+      screen: ProfileScreen(onProfileSaved: _returnToDashboard),
     );
 
     if (AuthProvider.isAdmin) {

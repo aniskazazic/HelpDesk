@@ -18,7 +18,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final _newCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
 
-  bool _obscure = true;
+  bool _obscureCurrent = true;
+  bool _obscureNew = true;
+  bool _obscureConfirm = true;
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -44,7 +46,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         UserPasswordChangeRequest(
           password: _currentCtrl.text,
           newPassword: _newCtrl.text,
-          newPasswordConfirmation: _confirmCtrl.text,
+          confirmNewPassword: _confirmCtrl.text,
         ),
       );
       if (!mounted) return;
@@ -63,17 +65,19 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     }
   }
 
-  InputDecoration _dec(String label) => InputDecoration(
-    labelText: label,
-    prefixIcon: const Icon(Icons.lock_outline, color: AppColors.muted),
-    suffixIcon: IconButton(
-      icon: Icon(
-        _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-        color: AppColors.muted,
-      ),
-      onPressed: () => setState(() => _obscure = !_obscure),
-    ),
-  );
+  InputDecoration _dec(String label, bool obscure, VoidCallback onToggle) =>
+      InputDecoration(
+        labelText: label,
+        prefixIcon: const Icon(Icons.lock_outline, color: AppColors.muted),
+        suffixIcon: IconButton(
+          icon: Icon(
+            obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+            color: AppColors.muted,
+          ),
+          tooltip: obscure ? 'Prikaži lozinku' : 'Sakrij lozinku',
+          onPressed: onToggle,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -89,28 +93,40 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             children: [
               TextFormField(
                 controller: _currentCtrl,
-                obscureText: _obscure,
+                obscureText: _obscureCurrent,
                 textInputAction: TextInputAction.next,
-                decoration: _dec('Trenutna lozinka'),
+                decoration: _dec(
+                  'Trenutna lozinka',
+                  _obscureCurrent,
+                  () => setState(() => _obscureCurrent = !_obscureCurrent),
+                ),
                 validator: (v) =>
                     (v == null || v.isEmpty) ? 'Obavezno polje' : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _newCtrl,
-                obscureText: _obscure,
+                obscureText: _obscureNew,
                 textInputAction: TextInputAction.next,
-                decoration: _dec('Nova lozinka'),
+                decoration: _dec(
+                  'Nova lozinka',
+                  _obscureNew,
+                  () => setState(() => _obscureNew = !_obscureNew),
+                ),
                 validator: (v) =>
                     (v == null || v.length < 6) ? 'Minimum 6 karaktera' : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _confirmCtrl,
-                obscureText: _obscure,
+                obscureText: _obscureConfirm,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _save(),
-                decoration: _dec('Potvrda nove lozinke'),
+                decoration: _dec(
+                  'Potvrda nove lozinke',
+                  _obscureConfirm,
+                  () => setState(() => _obscureConfirm = !_obscureConfirm),
+                ),
                 validator: (v) =>
                     v != _newCtrl.text ? 'Lozinke se ne poklapaju' : null,
               ),

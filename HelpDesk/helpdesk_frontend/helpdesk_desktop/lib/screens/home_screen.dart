@@ -9,8 +9,15 @@ import 'package:helpdesk_desktop/screens/profile_screen.dart';
 import '../layout/app_shell.dart';
 import '../providers/session_manager.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _appShellKey = GlobalKey<AppShellState>();
 
   @override
   Widget build(BuildContext context) {
@@ -60,13 +67,19 @@ class HomeScreen extends StatelessWidget {
           NavEntry(
             icon: Icons.person_outline,
             label: 'Moj profil',
-            page: const ProfileScreen(),
+            page: ProfileScreen(
+              onUserLoaded: (user) =>
+                  _appShellKey.currentState?.updateProfile(user),
+              onProfileSaved: (user) => _appShellKey.currentState
+                  ?.updateProfile(user, returnToDashboard: true),
+            ),
           ),
         ],
       ),
     ];
 
     return AppShell(
+      key: _appShellKey,
       sections: sections,
       onLogout: () {
         SessionManager().stopSession();
