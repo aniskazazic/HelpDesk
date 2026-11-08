@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:helpdesk_core/helpdesk_core.dart';
+import 'package:helpdesk_mobile/screens/dashboard_screen.dart';
+import 'package:helpdesk_mobile/screens/new_ticket_screen.dart';
+import 'package:helpdesk_mobile/screens/ticket_list_screen.dart';
 import '../screens/profile_screen.dart';
-import '../screens/new_ticket_screen.dart';
-import '../screens/ticket_list_screen.dart';
 import '../widgets/placeholder_screen.dart';
 
 class _TabItem {
@@ -28,8 +29,12 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   final _ticketListKey = GlobalKey<TicketListScreenState>();
+  final _dashboardKey = GlobalKey<DashboardScreenState>();
+
+  late final bool _hasDashboard = AuthProvider.isAdmin || AuthProvider.isAgent;
   late final List<_TabItem> _tabs = _buildTabs();
-  late final int _ticketsTabIndex = AuthProvider.isAdmin ? 1 : 0;
+  // Dashboard (ako postoji) je uvijek prvi tab, a tiketi odmah iza njega.
+  late final int _ticketsTabIndex = _hasDashboard ? 1 : 0;
   int _index = 0;
 
   void _onTicketCreated() {
@@ -37,37 +42,34 @@ class _AppShellState extends State<AppShell> {
     _ticketListKey.currentState?.refresh();
   }
 
-  void _returnToDashboard() {
-    final dashboardIndex = _tabs.indexWhere((tab) => tab.label == 'Dashboard');
-    if (dashboardIndex >= 0) setState(() => _index = dashboardIndex);
+  void _onTabSelected(int i) {
+    setState(() => _index = i);
+    if (_hasDashboard && i == 0) _dashboardKey.currentState?.refresh();
   }
 
   List<_TabItem> _buildTabs() {
+    final dashboard = _TabItem(
+      label: 'Dashboard',
+      icon: Icons.dashboard_outlined,
+      selectedIcon: Icons.dashboard,
+      screen: DashboardScreen(key: _dashboardKey),
+    );
     final newTicket = _TabItem(
       label: 'Novi tiket',
       icon: Icons.add_circle_outline,
       selectedIcon: Icons.add_circle,
       screen: NewTicketScreen(onCreated: _onTicketCreated),
     );
-    final profile = _TabItem(
+    const profile = _TabItem(
       label: 'Profil',
       icon: Icons.person_outline,
       selectedIcon: Icons.person,
-      screen: ProfileScreen(onProfileSaved: _returnToDashboard),
+      screen: ProfileScreen(),
     );
 
     if (AuthProvider.isAdmin) {
       return [
-        const _TabItem(
-          label: 'Dashboard',
-          icon: Icons.dashboard_outlined,
-          selectedIcon: Icons.dashboard,
-          screen: PlaceholderScreen(
-            title: 'Dashboard',
-            icon: Icons.dashboard_outlined,
-            description: 'Statistika tiketa stiže u kasnijem koraku.',
-          ),
-        ),
+        dashboard,
         _TabItem(
           label: 'Tiketi',
           icon: Icons.confirmation_number_outlined,
@@ -91,6 +93,7 @@ class _AppShellState extends State<AppShell> {
 
     if (AuthProvider.isAgent) {
       return [
+        dashboard,
         _TabItem(
           label: 'Dodijeljeni',
           icon: Icons.assignment_ind_outlined,
@@ -130,7 +133,7 @@ class _AppShellState extends State<AppShell> {
         ),
         child: NavigationBar(
           selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
+          onDestinationSelected: _onTabSelected,
           destinations: _tabs
               .map(
                 (t) => NavigationDestination(

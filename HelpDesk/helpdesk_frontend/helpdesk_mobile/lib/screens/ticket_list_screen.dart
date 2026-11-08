@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:helpdesk_core/helpdesk_core.dart';
-import 'package:intl/intl.dart';
+import 'package:helpdesk_mobile/widgets/ticket_card.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/paged_list_view.dart';
-import '../../widgets/ticket_badge.dart';
 import 'ticket_detail_screen.dart';
 
 class TicketListScreen extends StatefulWidget {
@@ -15,8 +14,6 @@ class TicketListScreen extends StatefulWidget {
 }
 
 class TicketListScreenState extends State<TicketListScreen> {
-  static final _dateFormat = DateFormat('dd.MM.yyyy');
-
   final _provider = TicketProvider();
   final _listKey = GlobalKey<PagedListViewState<Ticket>>();
 
@@ -180,7 +177,8 @@ class TicketListScreenState extends State<TicketListScreen> {
               key: _listKey,
               emptyMessage: 'Nema tiketa za odabrane filtere.',
               fetcher: _fetch,
-              itemBuilder: (context, ticket) => _buildCard(ticket),
+              itemBuilder: (context, ticket) =>
+                  TicketCard(ticket: ticket, onTap: () => _openDetail(ticket)),
             ),
           ),
         ],
@@ -218,96 +216,6 @@ class TicketListScreenState extends State<TicketListScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildCard(Ticket ticket) {
-    return Material(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _openDetail(ticket),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      ticket.ticketNumber,
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  TicketBadge(
-                    text: ticket.status.label,
-                    color: statusColor(ticket.status),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                ticket.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  TicketBadge(
-                    text: ticket.priority.label,
-                    color: priorityColor(ticket.priority),
-                  ),
-                  _meta(Icons.folder_outlined, ticket.categoryName ?? '-'),
-                  _meta(
-                    Icons.person_outline,
-                    ticket.assignedToName ?? 'Nedodijeljen',
-                  ),
-                  _meta(
-                    Icons.schedule,
-                    _dateFormat.format(ticket.createdAt.toLocal()),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _meta(IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: AppColors.muted),
-        const SizedBox(width: 4),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 150),
-          child: Text(
-            text,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.muted, fontSize: 13),
-          ),
-        ),
-      ],
     );
   }
 }
