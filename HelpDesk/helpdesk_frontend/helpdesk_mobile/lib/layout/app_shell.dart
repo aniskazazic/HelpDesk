@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:helpdesk_core/helpdesk_core.dart';
+import 'package:helpdesk_mobile/screens/admin_screen.dart';
 import 'package:helpdesk_mobile/screens/dashboard_screen.dart';
 import 'package:helpdesk_mobile/screens/new_ticket_screen.dart';
 import 'package:helpdesk_mobile/screens/ticket_list_screen.dart';
 import '../screens/profile_screen.dart';
-import '../widgets/placeholder_screen.dart';
 
 class _TabItem {
   final String label;
@@ -47,6 +48,31 @@ class _AppShellState extends State<AppShell> {
     if (_hasDashboard && i == 0) _dashboardKey.currentState?.refresh();
   }
 
+  Future<void> _onBack() async {
+    if (_index != 0) {
+      _onTabSelected(0);
+      return;
+    }
+    final exit = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Izlaz'),
+        content: const Text('Želite li zatvoriti aplikaciju?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Odustani'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Izađi'),
+          ),
+        ],
+      ),
+    );
+    if (exit == true) SystemNavigator.pop();
+  }
+
   List<_TabItem> _buildTabs() {
     final dashboard = _TabItem(
       label: 'Dashboard',
@@ -78,14 +104,10 @@ class _AppShellState extends State<AppShell> {
         ),
         newTicket,
         const _TabItem(
-          label: 'Korisnici',
-          icon: Icons.group_outlined,
-          selectedIcon: Icons.group,
-          screen: PlaceholderScreen(
-            title: 'Korisnici',
-            icon: Icons.group_outlined,
-            description: 'Upravljanje korisnicima stiže u kasnijem koraku.',
-          ),
+          label: 'Admin',
+          icon: Icons.admin_panel_settings_outlined,
+          selectedIcon: Icons.admin_panel_settings,
+          screen: AdminScreen(),
         ),
         profile,
       ];
@@ -122,27 +144,33 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: _tabs.map((t) => t.screen).toList(),
-      ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFFE3E6EB))),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _index,
+          children: _tabs.map((t) => t.screen).toList(),
         ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _onTabSelected,
-          destinations: _tabs
-              .map(
-                (t) => NavigationDestination(
-                  icon: Icon(t.icon),
-                  selectedIcon: Icon(t.selectedIcon),
-                  label: t.label,
-                ),
-              )
-              .toList(),
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: Color(0xFFE3E6EB))),
+          ),
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: _onTabSelected,
+            destinations: _tabs
+                .map(
+                  (t) => NavigationDestination(
+                    icon: Icon(t.icon),
+                    selectedIcon: Icon(t.selectedIcon),
+                    label: t.label,
+                  ),
+                )
+                .toList(),
+          ),
         ),
       ),
     );
