@@ -1,0 +1,49 @@
+# Pokretanje:  docker compose up --build
+# Zaustavljanje: docker compose down        (podaci ostaju u volume-ima)
+# Cist start:    docker compose down -v     (brise bazu i uploadovane priloge)
+#
+# Sve tajne dolaze iz .env fajla (vidi .env.example).
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: helpdesk-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Postavi MSSQL_SA_PASSWORD u .env}
+    ports:
+      - "${SQL_PORT:-1434}:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: HelpDesk.API/Dockerfile
+    container_name: helpdesk-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__HelpDeskConnection: "Server=sqlserver,1433;Database=${DB_NAME:-HelpDesk};User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;"
+      JwtToken__SecretKey: ${JWT_SECRET_KEY:?Postavi JWT_SECRET_KEY u .env}
+      Database__AutoMigrate: ${DB_AUTO_MIGRATE:-true}
+      Seed__Enabled: ${SEED_ENABLED:-true}
+      Seed__DefaultPassword: ${SEED_DEFAULT_PASSWORD:-}
+    ports:
+      - "${API_PORT:-5253}:8080"
+    volumes:
+      - uploads_data:/app/Uploads
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
+  uploads_data:

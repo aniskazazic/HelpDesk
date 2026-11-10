@@ -16,8 +16,24 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using HelpDesk.API.Services.CurrentUser;
 using HelpDesk.API.Filters;
+using HelpDesk.API.Extensions;
+using HelpDesk.Services.Database.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// JWT potpisni kljuc dolazi iz .env (JwtToken__SecretKey) ili User Secrets - nikad iz koda/appsettings-a
+var jwtSecretKey = builder.Configuration["JwtToken:SecretKey"];
+
+if (string.IsNullOrWhiteSpace(jwtSecretKey))
+{
+    throw new InvalidOperationException(
+        "JwtToken:SecretKey nije postavljen. Postavi JWT_SECRET_KEY u .env (docker) ili koristi User Secrets (lokalno).");
+}
+
+if (jwtSecretKey.Length < 32 && !builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException("JwtToken:SecretKey mora imati najmanje 32 karaktera.");
+}
 
 
 // Add services to the container.
@@ -29,6 +45,7 @@ builder.Services.AddScoped<ITicketCommentService, TicketCommentService>();
 builder.Services.AddScoped<ITicketAttachmentService, TicketAttachmentService>();
 builder.Services.AddScoped<ITicketHistoryService, TicketHistoryService>();
 builder.Services.AddScoped<ICryptoService, CryptoService>();
+builder.Services.AddScoped<DbSeeder>();
 builder.Services.AddScoped<IAccessManager, AccessManager>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 builder.Services.AddHttpContextAccessor();
@@ -152,5 +169,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+await app.InitializeDatabaseAsync();
 
 app.Run();

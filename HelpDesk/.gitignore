@@ -24,3 +24,11 @@ Thumbs.db
 ## Local secrets / environment overrides (never commit real secrets)
 appsettings.Local.json
 appsettings.*.local.json
+
+## Secrets i okruzenje za Docker (NIKAD ne commit-ati .env)
+.env
+.env.*
+!.env.example
+
+## Uploadovani prilozi tiketa
+**/Uploads/
