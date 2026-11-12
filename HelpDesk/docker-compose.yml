@@ -74,6 +74,29 @@ services:
       - uploads_data:/app/Uploads
     restart: unless-stopped
 
+  # Mail servis: cita poruke iz RabbitMQ-a i salje mailove preko SMTP-a (u razvoju: Mailpit).
+  mailservice:
+    build:
+      context: .
+      dockerfile: HelpDesk.MailService/Dockerfile
+    container_name: helpdesk-mailservice
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__Username: ${RABBITMQ_USER:-helpdesk}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      Smtp__Host: mailpit
+      Smtp__Port: 1025
+      Smtp__Security: None
+      Smtp__FromAddress: no-reply@helpdesk.local
+      Smtp__FromName: HelpDesk
+    restart: unless-stopped
+
 volumes:
   sqlserver_data:
   rabbitmq_data:

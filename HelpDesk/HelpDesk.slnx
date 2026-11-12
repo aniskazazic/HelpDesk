@@ -1,6 +1,8 @@
 <Solution>
   <Project Path="HelpDesk.API/HelpDesk.API.csproj" />
   <Project Path="HelpDesk.Common.Services/HelpDesk.Common.Services.csproj" Id="eaaef20d-c7f6-48ea-9adb-4a84a5b7dea8" />
+  <Project Path="HelpDesk.MailService/HelpDesk.MailService.csproj" />
+  <Project Path="HelpDesk.Messaging/HelpDesk.Messaging.csproj" />
   <Project Path="HelpDesk.Model/HelpDesk.Model.csproj" />
   <Project Path="HelpDesk.Services/HelpDesk.Services.csproj" />
 </Solution>
