@@ -1,6 +1,7 @@
 using FluentValidation;
 using HelpDesk.API.Services.AccessManager;
 using HelpDesk.Common.Services.CryptoService;
+using HelpDesk.Messaging;
 using HelpDesk.Model.Requests;
 using HelpDesk.Services.Database;
 using HelpDesk.Services.Interfaces;
@@ -45,6 +46,11 @@ builder.Services.AddScoped<ITicketCommentService, TicketCommentService>();
 builder.Services.AddScoped<ITicketAttachmentService, TicketAttachmentService>();
 builder.Services.AddScoped<ITicketHistoryService, TicketHistoryService>();
 builder.Services.AddScoped<ICryptoService, CryptoService>();
+
+// RabbitMQ: API ubacuje zahtjeve za mailove u red, a mail servis ih salje (RabbitMq__* u .env/compose)
+builder.Services.Configure<RabbitMqPublisherOptions>(builder.Configuration.GetSection("RabbitMq"));
+builder.Services.AddSingleton<IMailPublisher, RabbitMqMailPublisher>();
+
 builder.Services.AddScoped<DbSeeder>();
 builder.Services.AddScoped<IAccessManager, AccessManager>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();

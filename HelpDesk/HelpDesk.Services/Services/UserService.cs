@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using HelpDesk.Common.Services.CryptoService;
+using HelpDesk.Messaging;
 using HelpDesk.Model.Exceptions;
 using HelpDesk.Model.Models;
 using HelpDesk.Model.Requests;
@@ -26,6 +27,7 @@ namespace HelpDesk.Services.Services
     {
         private readonly ICryptoService _cryptoService;
         private readonly IValidator<UserPasswordChangeRequest> _passwordValidator;
+        private readonly IMailPublisher _mailPublisher;
 
         public UserService(
             HelpDeskContext context,
@@ -33,7 +35,8 @@ namespace HelpDesk.Services.Services
             IValidator<UserInsertRequest> insertValidator,
             IValidator<UserUpdateRequest> updateValidator,
             IValidator<UserPasswordChangeRequest> passwordValidator,
-            ICryptoService cryptoService
+            ICryptoService cryptoService,
+            IMailPublisher mailPublisher
             )
             : base(
                 context,
@@ -43,6 +46,7 @@ namespace HelpDesk.Services.Services
         {
             _passwordValidator = passwordValidator;
             _cryptoService = cryptoService;
+            _mailPublisher = mailPublisher;
         }
 
         protected override async Task<IQueryable<User>> IncludeRelatedEntitiesAsync(
@@ -251,8 +255,25 @@ namespace HelpDesk.Services.Services
                 await Context.SaveChangesAsync();
             }
 
+            await SendWelcomeMailAsync(user);
+
             return await GetWithRoleByIdAsync(user.Id)
                 ?? result;
+        }
+
+        // Mail dobrodoslice ide u RabbitMQ red; ako RabbitMQ ne radi, registracija ipak uspjeva.
+        private async Task SendWelcomeMailAsync(User user)
+        {
+            await _mailPublisher.TryPublishAsync(new MailRequest
+            {
+                Template = MailTemplate.Welcome,
+                To = user.Email,
+                ToName = $"{user.FirstName} {user.LastName}",
+                Data = new Dictionary<string, string>
+                {
+                    ["FirstName"] = user.FirstName
+                }
+            });
         }
 
         public override async Task<Users?> UpdateAsync(int id,UserUpdateRequest request)

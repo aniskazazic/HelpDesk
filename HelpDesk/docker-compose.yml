@@ -68,6 +68,10 @@ services:
       Database__AutoMigrate: ${DB_AUTO_MIGRATE:-true}
       Seed__Enabled: ${SEED_ENABLED:-true}
       Seed__DefaultPassword: ${SEED_DEFAULT_PASSWORD:-}
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__Username: ${RABBITMQ_USER:-helpdesk}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
     ports:
       - "${API_PORT:-5253}:8080"
     volumes:
@@ -90,11 +94,14 @@ services:
       RabbitMq__Port: 5672
       RabbitMq__Username: ${RABBITMQ_USER:-helpdesk}
       RabbitMq__Password: ${RABBITMQ_PASSWORD}
-      Smtp__Host: mailpit
-      Smtp__Port: 1025
-      Smtp__Security: None
-      Smtp__FromAddress: no-reply@helpdesk.local
-      Smtp__FromName: HelpDesk
+      # Bez postavki u .env mailovi idu u Mailpit. Za prave mailove postavi SMTP_* u .env (vidi .env.example).
+      Smtp__Host: ${SMTP_HOST:-mailpit}
+      Smtp__Port: ${SMTP_PORT:-1025}
+      Smtp__Security: ${SMTP_SECURITY:-None}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-no-reply@helpdesk.local}
+      Smtp__FromName: ${SMTP_FROM_NAME:-HelpDesk}
     restart: unless-stopped
 
 volumes:

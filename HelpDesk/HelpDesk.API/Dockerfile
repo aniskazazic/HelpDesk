@@ -17,6 +17,7 @@ COPY ["HelpDesk.API/HelpDesk.API.csproj", "HelpDesk.API/"]
 COPY ["HelpDesk.Services/HelpDesk.Services.csproj", "HelpDesk.Services/"]
 COPY ["HelpDesk.Model/HelpDesk.Model.csproj", "HelpDesk.Model/"]
 COPY ["HelpDesk.Common.Services/HelpDesk.Common.Services.csproj", "HelpDesk.Common.Services/"]
+COPY ["HelpDesk.Messaging/HelpDesk.Messaging.csproj", "HelpDesk.Messaging/"]
 RUN dotnet restore "./HelpDesk.API/HelpDesk.API.csproj"
 
 COPY . .

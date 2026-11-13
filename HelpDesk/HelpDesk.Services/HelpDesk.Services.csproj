@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HelpDesk.Common.Services\HelpDesk.Common.Services.csproj" />
+    <ProjectReference Include="..\HelpDesk.Messaging\HelpDesk.Messaging.csproj" />
     <ProjectReference Include="..\HelpDesk.Model\HelpDesk.Model.csproj" />
   </ItemGroup>
 
