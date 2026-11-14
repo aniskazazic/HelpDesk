@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using HelpDesk.Messaging;
 using HelpDesk.Model.Models;
 using HelpDesk.Model.Requests;
 using HelpDesk.Model.SearchObjects;
@@ -7,6 +8,7 @@ using HelpDesk.Services.Database;
 using HelpDesk.Services.Interfaces;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace HelpDesk.Services.Services
 {
@@ -23,6 +25,8 @@ namespace HelpDesk.Services.Services
         private readonly ICurrentUserService _currentUser;
         private readonly IValidator<TicketAssignRequest> _assignValidator;
         private readonly IValidator<TicketStatusChangeRequest> _statusValidator;
+        private readonly IMailPublisher _mailPublisher;
+        private readonly ILogger<TicketService> _logger;
 
         public TicketService(
             HelpDeskContext context,
@@ -32,7 +36,9 @@ namespace HelpDesk.Services.Services
             IValidator<TicketAssignRequest> assignValidator,
             IValidator<TicketStatusChangeRequest> statusValidator,
             ITicketHistoryService historyService,
-            ICurrentUserService currentUser)
+            ICurrentUserService currentUser,
+            IMailPublisher mailPublisher,
+            ILogger<TicketService> logger)
             : base(
                 context,
                 mapper,
@@ -43,6 +49,8 @@ namespace HelpDesk.Services.Services
             _statusValidator = statusValidator;
             _historyService = historyService;
             _currentUser = currentUser;
+            _mailPublisher = mailPublisher;
+            _logger = logger;
         }
 
         protected override IQueryable<Ticket> ApplyFilter(
@@ -294,6 +302,13 @@ namespace HelpDesk.Services.Services
                     "Assigned",
                     await GetUserFullNameAsync(oldAssignedToId),
                     await GetUserFullNameAsync(request.AssignedToId));
+
+                if (request.AssignedToId.HasValue)
+                {
+                    await SendTicketAssignedMailAsync(
+                        ticket,
+                        request.AssignedToId.Value);
+                }
             }
 
             return await GetByIdAsync(id);
@@ -368,9 +383,120 @@ namespace HelpDesk.Services.Services
                     "StatusChanged",
                     oldStatus.ToString(),
                     request.Status.ToString());
+
+                await SendStatusChangedMailAsync(ticket, oldStatus);
             }
 
             return await GetByIdAsync(id);
+        }
+
+        // ------------------------------------------------------------------
+        // Mailovi (idu u RabbitMQ red, mail servis ih salje). Greska pri slanju
+        // nikad ne smije srusiti dodjelu tiketa ili promjenu statusa.
+        // ------------------------------------------------------------------
+
+        private sealed record UserContact(string Email, string FirstName, string FullName);
+
+        private async Task<UserContact?> GetUserContactAsync(int userId)
+        {
+            return await Context.Users
+                .AsNoTracking()
+                .Where(x => x.Id == userId)
+                .Select(x => new UserContact(
+                    x.Email,
+                    x.FirstName,
+                    x.FirstName + " " + x.LastName))
+                .FirstOrDefaultAsync();
+        }
+
+        private static string StatusLabel(byte status) => status switch
+        {
+            1 => "Otvoren",
+            2 => "U obradi",
+            3 => "Riješen",
+            4 => "Zatvoren",
+            _ => status.ToString()
+        };
+
+        private static string PriorityLabel(byte priority) => priority switch
+        {
+            1 => "Nizak",
+            2 => "Normalan",
+            3 => "Visok",
+            4 => "Hitan",
+            _ => priority.ToString()
+        };
+
+        // Agent dobija mail kad mu se dodijeli tiket (osim ako je tiket dodijelio sam sebi).
+        private async Task SendTicketAssignedMailAsync(Ticket ticket, int agentId)
+        {
+            try
+            {
+                if (agentId == _currentUser.RequireUserId())
+                    return;
+
+                var agent = await GetUserContactAsync(agentId);
+                if (agent == null || string.IsNullOrWhiteSpace(agent.Email))
+                    return;
+
+                var creator = await GetUserContactAsync(ticket.CreatedById);
+
+                await _mailPublisher.TryPublishAsync(new MailRequest
+                {
+                    Template = MailTemplate.TicketAssigned,
+                    To = agent.Email,
+                    ToName = agent.FullName,
+                    Data = new Dictionary<string, string>
+                    {
+                        ["FirstName"] = agent.FirstName,
+                        ["TicketNumber"] = ticket.TicketNumber,
+                        ["Title"] = ticket.Title,
+                        ["Priority"] = PriorityLabel(ticket.Priority),
+                        ["CreatedByName"] = creator?.FullName ?? string.Empty
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Priprema maila o dodjeli tiketa {TicketNumber} nije uspjela.",
+                    ticket.TicketNumber);
+            }
+        }
+
+        // Kreator tiketa dobija mail kad se promijeni status (osim ako je status promijenio sam).
+        private async Task SendStatusChangedMailAsync(Ticket ticket, byte oldStatus)
+        {
+            try
+            {
+                if (ticket.CreatedById == _currentUser.RequireUserId())
+                    return;
+
+                var creator = await GetUserContactAsync(ticket.CreatedById);
+                if (creator == null || string.IsNullOrWhiteSpace(creator.Email))
+                    return;
+
+                await _mailPublisher.TryPublishAsync(new MailRequest
+                {
+                    Template = MailTemplate.TicketStatusChanged,
+                    To = creator.Email,
+                    ToName = creator.FullName,
+                    Data = new Dictionary<string, string>
+                    {
+                        ["FirstName"] = creator.FirstName,
+                        ["TicketNumber"] = ticket.TicketNumber,
+                        ["Title"] = ticket.Title,
+                        ["OldStatus"] = StatusLabel(oldStatus),
+                        ["NewStatus"] = StatusLabel(ticket.Status)
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Priprema maila o promjeni statusa tiketa {TicketNumber} nije uspjela.",
+                    ticket.TicketNumber);
+            }
         }
 
         public async Task<TicketStatistics> GetStatisticsAsync()
