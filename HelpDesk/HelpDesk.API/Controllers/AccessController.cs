@@ -14,10 +14,16 @@ namespace HelpDesk.API.Controllers
     {
         private readonly IAccessManager _accessManager;
         private readonly IUserService _userService;
-        public AccessController(IAccessManager accessManager, IUserService userService)
+        private readonly IPasswordResetService _passwordResetService;
+
+        public AccessController(
+            IAccessManager accessManager,
+            IUserService userService,
+            IPasswordResetService passwordResetService)
         {
             _accessManager = accessManager;
             _userService = userService;
+            _passwordResetService = passwordResetService;
         }
 
         [HttpPost("Login")]
@@ -48,6 +54,31 @@ namespace HelpDesk.API.Controllers
 
             await _userService.CreateAsync(request);
             return Ok("Registracija uspješno izvršena !");
+        }
+
+        [HttpPost("ForgotPassword")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
+        {
+            await _passwordResetService.RequestResetAsync(request);
+
+            // Isti odgovor bez obzira da li racun postoji (ne otkrivamo koji emailovi su registrovani).
+            return Ok(new
+            {
+                message = "Ako račun s tom email adresom postoji, poslali smo kod za reset lozinke."
+            });
+        }
+
+        [HttpPost("ResetPassword")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
+        {
+            await _passwordResetService.ResetPasswordAsync(request);
+
+            return Ok(new
+            {
+                message = "Lozinka je uspješno promijenjena. Sada se možete prijaviti."
+            });
         }
     }
 }

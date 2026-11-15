@@ -1,0 +1,21 @@
+namespace HelpDesk.Services.Database;
+public class PasswordResetCode
+{
+    public int Id { get; set; }
+
+    public int UserId { get; set; }
+
+    public string CodeHash { get; set; } = null!;
+
+    public string CodeSalt { get; set; } = null!;
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime ExpiresAt { get; set; }
+
+    public DateTime? UsedAt { get; set; }
+
+    public int FailedAttempts { get; set; }
+
+    public virtual User User { get; set; } = null!;
+}

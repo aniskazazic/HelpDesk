@@ -30,6 +30,9 @@ public partial class HelpDeskContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
     public virtual DbSet<RefreshToken> RefreshTokens { get; set; }
+
+    public virtual DbSet<PasswordResetCode> PasswordResetCodes { get; set; }
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
@@ -309,6 +312,28 @@ public partial class HelpDeskContext : DbContext
                 .HasForeignKey(x => x.ChangedById)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_TicketHistory_Users");
+        });
+
+        modelBuilder.Entity<PasswordResetCode>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.CodeHash)
+                .HasMaxLength(500)
+                .IsRequired();
+
+            entity.Property(x => x.CodeSalt)
+                .HasMaxLength(500)
+                .IsRequired();
+
+            entity.HasIndex(x => new { x.UserId, x.CreatedAt })
+                .HasDatabaseName("IX_PasswordResetCodes_UserId_CreatedAt");
+
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_PasswordResetCodes_Users");
         });
 
         OnModelCreatingPartial(modelBuilder);

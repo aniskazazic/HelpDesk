@@ -54,6 +54,7 @@ builder.Services.AddSingleton<IMailPublisher, RabbitMqMailPublisher>();
 builder.Services.AddScoped<DbSeeder>();
 builder.Services.AddScoped<IAccessManager, AccessManager>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, HelpDesk.API.Services.CurrentUser.CurrentUserService>();
 
@@ -62,6 +63,8 @@ builder.Services.AddScoped<ICurrentUserService, HelpDesk.API.Services.CurrentUse
 builder.Services.AddScoped<IValidator<UserInsertRequest>, UserInsertValidator>();
 builder.Services.AddScoped<IValidator<UserUpdateRequest>, UserUpdateValidator>();
 builder.Services.AddScoped<IValidator<UserPasswordChangeRequest>, UserPasswordChangeValidator>();
+builder.Services.AddScoped<IValidator<ForgotPasswordRequest>, ForgotPasswordValidator>();
+builder.Services.AddScoped<IValidator<ResetPasswordRequest>, ResetPasswordValidator>();
 
 builder.Services.AddScoped<IValidator<RoleInsertRequest>, RoleInsertValidator>();
 builder.Services.AddScoped<IValidator<RoleUpdateRequest>, RoleUpdateValidator>();
