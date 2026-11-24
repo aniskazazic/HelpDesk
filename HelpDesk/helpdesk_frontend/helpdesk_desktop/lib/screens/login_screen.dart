@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:helpdesk_core/helpdesk_core.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/session_manager.dart';
+import '../forms/forgot_password_dialog.dart';
+import '../widgets/app_snackbar.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -56,6 +58,21 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _openForgotPassword() async {
+    final changed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const ForgotPasswordDialog(),
+    );
+
+    if (changed == true && mounted) {
+      AppSnackBar.showSuccess(
+        context,
+        'Lozinka je promijenjena. Prijavite se novom lozinkom.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -104,6 +121,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     validator: (v) =>
                         (v == null || v.isEmpty) ? 'Obavezno polje' : null,
                     onFieldSubmitted: (_) => _submit(),
+                  ),
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _isLoading ? null : _openForgotPassword,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.muted,
+                      ),
+                      child: const Text('Zaboravljena lozinka?'),
+                    ),
                   ),
                   if (_errorMessage != null) ...[
                     const SizedBox(height: 16),

@@ -5,6 +5,8 @@ import 'package:jwt_decoder/jwt_decoder.dart';
 import '../exceptions/api_exception.dart';
 import '../services/api_config.dart';
 import '../requests/register_request.dart';
+import '../requests/forgot_password_request.dart';
+import '../requests/reset_password_request.dart';
 
 class AuthProvider extends ChangeNotifier {
   static String? _accessToken;
@@ -71,6 +73,42 @@ class AuthProvider extends ChangeNotifier {
     throw ApiClientException(
       parsed ?? 'Registracija nije uspjela, molimo pokušajte kasnije.',
     );
+  }
+
+  /// Traži kod za reset lozinke. Server uvijek odgovara isto, bez obzira da li
+  /// račun postoji (ne otkriva koji emailovi su registrovani).
+  Future<void> forgotPassword(ForgotPasswordRequest request) async {
+    await _postAnonymous(
+      '/Access/ForgotPassword',
+      request.toJson(),
+      'Slanje koda nije uspjelo, molimo pokušajte kasnije.',
+    );
+  }
+
+  /// Provjerava kod iz maila i postavlja novu lozinku.
+  Future<void> resetPassword(ResetPasswordRequest request) async {
+    await _postAnonymous(
+      '/Access/ResetPassword',
+      request.toJson(),
+      'Promjena lozinke nije uspjela, molimo pokušajte kasnije.',
+    );
+  }
+
+  Future<void> _postAnonymous(
+    String path,
+    Map<String, dynamic> body,
+    String fallbackMessage,
+  ) async {
+    final response = await http.post(
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode(body),
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) return;
+
+    final parsed = ApiErrorParser.messageFromBody(response.body);
+    throw ApiClientException(parsed ?? fallbackMessage);
   }
 
   Future<bool> renewSession() async {

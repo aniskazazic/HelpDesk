@@ -111,6 +111,22 @@ class _LoginScreenState extends State<LoginScreen> {
               validator: (v) =>
                   (v == null || v.isEmpty) ? 'Obavezno polje' : null,
             ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _isLoading
+                    ? null
+                    : () => Navigator.pushNamed(context, '/forgot-password'),
+                child: const Text(
+                  'Zaboravljena lozinka?',
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
             if (_errorMessage != null) ...[
               const SizedBox(height: 16),
               AuthErrorBox(message: _errorMessage!),
