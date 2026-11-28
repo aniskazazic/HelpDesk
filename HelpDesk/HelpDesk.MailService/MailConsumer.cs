@@ -8,8 +8,10 @@ namespace HelpDesk.MailService;
 
 /// <summary>
 /// Slusa red "helpdesk.mail", za svaku poruku pravi mail i salje ga preko SMTP-a.
-/// Poruka se potvrdjuje (ack) tek NAKON uspjesnog slanja. Ako obrada ne uspije
-/// (losa poruka, nepoznat sablon, SMTP greska), poruka ide u dead-letter red "helpdesk.mail.dead".
+/// Poruka se potvrdjuje (ack) tek NAKON uspjesnog slanja.
+/// - Losa poruka (neispravan JSON, nema primaoca, nepoznat sablon) ide odmah u dead-letter red "helpdesk.mail.dead".
+/// - SMTP greska: poruka ide u retry red (30 s, 2 min, 10 min, vidi MailQueue.RetryStages) i vraca se u glavni red;
+///   broj pokusaja je u headeru "x-retry-count". Kad se potrose svi pokusaji, ide u dead-letter red.
 /// </summary>
 public class MailConsumer : BackgroundService
 {
@@ -111,7 +113,10 @@ public class MailConsumer : BackgroundService
     private async Task HandleMessageAsync(IChannel channel, BasicDeliverEventArgs ea, CancellationToken ct)
     {
         MailRequest? request = null;
+        RenderedMail mail;
 
+        // 1) Priprema poruke: neispravan JSON, nema primaoca, nepoznat sablon...
+        //    Ovo je trajna greska, ponavljanje ne bi pomoglo -> odmah u dead-letter.
         try
         {
             request = JsonSerializer.Deserialize<MailRequest>(ea.Body.Span, JsonOptions);
@@ -121,22 +126,119 @@ public class MailConsumer : BackgroundService
                 throw new InvalidDataException("Poruka nema primaoca (To).");
             }
 
-            var mail = _renderer.Render(request);
+            mail = _renderer.Render(request);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or NotSupportedException or FormatException)
+        {
+            _logger.LogError(ex,
+                "Losa poruka (sablon: {Template}), nema ponavljanja. Poruka ide u '{DeadLetter}'.",
+                request?.Template, MailQueue.DeadLetterName);
 
+            await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false, cancellationToken: ct);
+            return;
+        }
+
+        // 2) Slanje preko SMTP-a: greska moze biti privremena -> retry sa rastucom pauzom.
+        try
+        {
             await _sender.SendAsync(request.To, request.ToName, mail, ct);
-
-            await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, cancellationToken: ct);
-
-            _logger.LogInformation("Mail '{Template}' poslan na {To}.", request.Template, request.To);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // servis se gasi usred slanja: poruka ostaje nepotvrdjena, RabbitMQ je vraca u red
+            return;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Slanje maila nije uspjelo (sablon: {Template}). Poruka ide u '{DeadLetter}'.",
-                request?.Template, MailQueue.DeadLetterName);
-
-            // requeue: false -> poruka ide u dead-letter red umjesto u beskonacnu petlju
-            await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false, cancellationToken: ct);
+            await RetryOrDeadLetterAsync(channel, ea, request, ex, ct);
+            return;
         }
+
+        await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, cancellationToken: ct);
+
+        _logger.LogInformation("Mail '{Template}' poslan na {To}.", request.Template, request.To);
+    }
+
+    /// <summary>
+    /// Salje kopiju poruke u sljedeci red za ponovni pokusaj (broj pokusaja je u headeru) i tek onda potvrdjuje original.
+    /// Ako su svi pokusaji potroseni (ili retry red ne radi), poruka ide u dead-letter red.
+    /// </summary>
+    private async Task RetryOrDeadLetterAsync(
+        IChannel channel, BasicDeliverEventArgs ea, MailRequest request, Exception error, CancellationToken ct)
+    {
+        var attempt = GetRetryCount(ea.BasicProperties);   // koliko je ponovnih pokusaja vec bilo
+
+        if (attempt < MailQueue.RetryStages.Count)
+        {
+            var stage = MailQueue.RetryStages[attempt];
+
+            try
+            {
+                var properties = new BasicProperties
+                {
+                    Persistent = true,
+                    ContentType = ea.BasicProperties.ContentType ?? "application/json",
+                    Headers = new Dictionary<string, object?> { [MailQueue.RetryCountHeader] = attempt + 1 }
+                };
+
+                // default exchange: routing key = ime reda
+                await channel.BasicPublishAsync(
+                    exchange: string.Empty,
+                    routingKey: stage.QueueName,
+                    mandatory: false,
+                    basicProperties: properties,
+                    body: ea.Body,
+                    cancellationToken: ct);
+
+                await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, cancellationToken: ct);
+
+                _logger.LogWarning(error,
+                    "Slanje maila '{Template}' na {To} nije uspjelo. Ponovni pokusaj {Attempt}/{Max} za {Delay} (red '{Queue}').",
+                    request.Template, request.To, attempt + 1, MailQueue.RetryStages.Count, stage.Delay, stage.QueueName);
+
+                return;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // gasenje servisa: original ostaje nepotvrdjen, RabbitMQ ga vraca u red
+                return;
+            }
+            catch (Exception publishError)
+            {
+                _logger.LogError(publishError,
+                    "Slanje u retry red '{Queue}' nije uspjelo. Poruka ide u '{DeadLetter}'.",
+                    stage.QueueName, MailQueue.DeadLetterName);
+            }
+        }
+        else
+        {
+            _logger.LogError(error,
+                "Slanje maila '{Template}' na {To} nije uspjelo ni nakon {Max} ponovnih pokusaja. Poruka ide u '{DeadLetter}'.",
+                request.Template, request.To, MailQueue.RetryStages.Count, MailQueue.DeadLetterName);
+        }
+
+        // requeue: false -> poruka ide u dead-letter red umjesto u beskonacnu petlju
+        await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false, cancellationToken: ct);
+    }
+
+    private static int GetRetryCount(IReadOnlyBasicProperties properties)
+    {
+        if (properties.Headers is null
+            || !properties.Headers.TryGetValue(MailQueue.RetryCountHeader, out var value)
+            || value is null)
+        {
+            return 0;
+        }
+
+        var count = value switch
+        {
+            int i => i,
+            long l => (int)l,
+            short s => s,
+            byte b => b,
+            _ => 0
+        };
+
+        return Math.Max(0, count);
     }
 }
