@@ -6,6 +6,7 @@ using HelpDesk.Model.Requests;
 using HelpDesk.Services.Database;
 using HelpDesk.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using System.Security.Cryptography;
 
 namespace HelpDesk.Services.Services;
@@ -170,5 +171,19 @@ public class PasswordResetService : IPasswordResetService
             _context.RefreshTokens.Where(x => x.UserId == user.Id));
 
         await _context.SaveChangesAsync();
+
+        // Sigurnosno obavjestenje: lozinka je vec promijenjena, a TryPublishAsync nikad ne baca izuzetak,
+        // pa slanje maila ne moze srusiti reset.
+        await _mailPublisher.TryPublishAsync(new MailRequest
+        {
+            Template = MailTemplate.PasswordChanged,
+            To = user.Email,
+            ToName = $"{user.FirstName} {user.LastName}",
+            Data = new Dictionary<string, string>
+            {
+                ["FirstName"] = user.FirstName,
+                ["ChangedAt"] = now.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture) + " (UTC)"
+            }
+        });
     }
 }

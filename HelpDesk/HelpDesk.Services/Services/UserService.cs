@@ -12,6 +12,7 @@ using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -399,6 +400,25 @@ namespace HelpDesk.Services.Services
                     user.PasswordSalt);
 
             await Context.SaveChangesAsync();
+
+            await SendPasswordChangedMailAsync(user);
+        }
+
+        // Sigurnosno obavjestenje o promjeni lozinke; TryPublishAsync nikad ne baca izuzetak,
+        // pa slanje maila ne moze srusiti promjenu lozinke.
+        private async Task SendPasswordChangedMailAsync(User user)
+        {
+            await _mailPublisher.TryPublishAsync(new MailRequest
+            {
+                Template = MailTemplate.PasswordChanged,
+                To = user.Email,
+                ToName = $"{user.FirstName} {user.LastName}",
+                Data = new Dictionary<string, string>
+                {
+                    ["FirstName"] = user.FirstName,
+                    ["ChangedAt"] = DateTime.UtcNow.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture) + " (UTC)"
+                }
+            });
         }
 
         public async Task AssignRolesAsync(int userId, List<int> roleIds)

@@ -29,6 +29,7 @@ public class MailTemplateRenderer : IMailTemplateRenderer
             MailTemplate.TicketAssigned => RenderTicketAssigned(data),
             MailTemplate.TicketStatusChanged => RenderTicketStatusChanged(data),
             MailTemplate.PasswordResetCode => RenderPasswordResetCode(data),
+            MailTemplate.PasswordChanged => RenderPasswordChanged(data),
             _ => throw new NotSupportedException($"Nepoznat sablon: {request.Template}")
         };
     }
@@ -144,6 +145,33 @@ public class MailTemplateRenderer : IMailTemplateRenderer
             """;
 
         return new RenderedMail("Kod za reset lozinke", html, text);
+    }
+
+    private static RenderedMail RenderPasswordChanged(Dictionary<string, string> d)
+    {
+        var name = Get(d, "FirstName");
+        var changedAt = Get(d, "ChangedAt");
+
+        var html = Layout(
+            "Vaša lozinka je promijenjena",
+            $"""
+            <p>Zdravo {E(name)},</p>
+            <p>Obavještavamo Vas da je lozinka za Vaš HelpDesk račun upravo promijenjena.</p>
+            {DetailsTable(("Vrijeme promjene", changedAt))}
+            <p><strong>Ako promjenu niste izvršili Vi, odmah se javite administratoru.</strong></p>
+            <p style="color:#666666;font-size:13px;">Ako ste lozinku promijenili Vi, ovaj mail možete zanemariti.</p>
+            """);
+
+        var text = $"""
+            Zdravo {name},
+
+            Obavještavamo Vas da je lozinka za Vaš HelpDesk račun upravo promijenjena.
+            Vrijeme promjene: {changedAt}
+
+            Ako promjenu niste izvršili Vi, odmah se javite administratoru.
+            """;
+
+        return new RenderedMail("Vaša lozinka je promijenjena", html, text);
     }
 
     // ------------------------------------------------------------ pomocne metode

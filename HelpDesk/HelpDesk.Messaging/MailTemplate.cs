@@ -11,6 +11,7 @@ namespace HelpDesk.Messaging;
 ///   TicketAssigned      : FirstName, TicketNumber, Title, Priority, CreatedByName
 ///   TicketStatusChanged : FirstName, TicketNumber, Title, OldStatus, NewStatus
 ///   PasswordResetCode   : FirstName, Code, ValidMinutes
+///   PasswordChanged     : FirstName, ChangedAt (vec formatiran tekst, npr. "26.11.2026 14:05 (UTC)")
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum MailTemplate
@@ -18,5 +19,6 @@ public enum MailTemplate
     Welcome,
     TicketAssigned,
     TicketStatusChanged,
-    PasswordResetCode
+    PasswordResetCode,
+    PasswordChanged
 }
