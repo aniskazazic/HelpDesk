@@ -35,6 +35,8 @@ namespace HelpDesk.API.Controllers
             if (file == null || file.Length == 0)
                 return BadRequest("File je obavezan.");
 
+            await EnsureTicketAccessAsync(ticketId);
+
             await using var stream = file.OpenReadStream();
 
             // Ko je upload-ovao dolazi UVIJEK iz tokena, nikad od klijenta.

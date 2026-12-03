@@ -24,6 +24,28 @@ namespace HelpDesk.API.Controllers
             : base(service)
         {
         }
-       
+
+        [HttpPost]
+        [Authorize(Roles = RoleNames.Admin)]
+        public override async Task<Categories> Create(
+            [FromBody] CategoryInsertRequest request)
+        {
+            return await base.Create(request);
+        }
+
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = RoleNames.Admin)]
+        public override async Task<Categories?> Update(
+            int id, [FromBody] CategoryUpdateRequest request)
+        {
+            return await base.Update(id, request);
+        }
+
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = RoleNames.Admin)]
+        public override async Task<bool> Delete(int id)
+        {
+            return await base.Delete(id);
+        }
     }
 }
